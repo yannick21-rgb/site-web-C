@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Réservation confirmée",
+  robots: { index: false, follow: false },
+};
 
 export default async function ReservationSuccesPage({
   searchParams,
@@ -19,7 +25,7 @@ export default async function ReservationSuccesPage({
     <div className="min-h-screen">
       <Header />
       <div className="max-w-[560px] mx-auto px-[6%] pt-[60px] pb-[100px] text-center">
-        <div className="w-16 h-16 rounded-full mx-auto mb-[26px] bg-[linear-gradient(135deg,#8b7cf6,#6a5cd8)] flex items-center justify-center text-white text-[1.5rem] font-bold shadow-[0_16px_40px_-14px_rgba(107,91,216,0.7)]">
+        <div className="w-16 h-16 rounded-full mx-auto mb-[26px] bg-[linear-gradient(135deg,#20b539,#b5209c)] flex items-center justify-center text-white text-[1.5rem] font-bold shadow-[0_16px_40px_-14px_rgba(32,181,57,0.55)]">
           ✓
         </div>
         <h1 className="font-sora font-extrabold uppercase text-[1.7rem] mb-[10px]">Demande enregistrée</h1>

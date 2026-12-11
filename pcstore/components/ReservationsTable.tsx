@@ -53,8 +53,8 @@ export default function ReservationsTable({ reservations }: { reservations: ResW
         ))}
       </div>
 
-      <div className="bg-white border border-line rounded-[18px] overflow-hidden shadow-[0_14px_40px_-28px_rgba(107,91,216,0.5)]">
-        <table className="w-full border-collapse">
+      <div className="bg-white border border-line rounded-[18px] overflow-x-auto shadow-[0_14px_40px_-28px_rgba(107,91,216,0.5)]">
+        <table className="w-full min-w-[760px] border-collapse">
           <thead>
             <tr>
               {["Client", "Produit", "Contact", "Date", "Statut", ""].map((h) => (

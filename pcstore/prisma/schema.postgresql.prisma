@@ -13,6 +13,7 @@ model Product {
   category         String
   shortDescription String
   price            Int
+  discount         Int           @default(0)
   stock            Int
   cpu              String
   gpu              String

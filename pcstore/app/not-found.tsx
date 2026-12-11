@@ -8,7 +8,7 @@ export default function NotFound() {
       <Header />
       <div className="flex-1 flex items-center justify-center px-[6%] text-center py-20">
         <div>
-          <div className="font-sora font-extrabold text-[3.4rem] bg-[linear-gradient(135deg,#8b7cf6,#6a5cd8)] bg-clip-text text-transparent mb-4">
+          <div className="font-sora font-extrabold text-[3.4rem] bg-[linear-gradient(135deg,#20b539,#b5209c)] bg-clip-text text-transparent mb-4">
             404
           </div>
           <h1 className="font-sora font-bold text-[1.6rem] mb-3">Page introuvable</h1>

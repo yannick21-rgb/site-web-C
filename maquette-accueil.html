@@ -6,6 +6,7 @@
 <title>PCStore — Trouve le PC qu'il te faut</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
   :root{
     --bg: #0a0e14;
@@ -18,6 +19,25 @@
     --cyan: #4fe3ff;
     --violet: #9a7bff;
     --green: #5cf2a0;
+    --nav-bg: rgba(14,19,27,0.72);
+    --nav-border: rgba(255,255,255,0.08);
+    --pill-hover: rgba(255,255,255,0.06);
+    --pill-active: rgba(255,255,255,0.10);
+    --announce-bg: linear-gradient(90deg,#101724,#141c2c);
+  }
+  html[data-theme="light"]{
+    --bg:#f4f6fa;
+    --bg-alt:#eaeef5;
+    --surface:#ffffff;
+    --surface-2:#eef1f7;
+    --line:#dde3ee;
+    --text:#141a26;
+    --muted:#5b6779;
+    --nav-bg:rgba(255,255,255,0.75);
+    --nav-border:rgba(20,26,38,0.10);
+    --pill-hover:rgba(20,26,38,0.05);
+    --pill-active:rgba(20,26,38,0.08);
+    --announce-bg:linear-gradient(90deg,#ffffff,#f2f5fa);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   body{
@@ -41,19 +61,112 @@
     position:absolute; inset:0; opacity:0.5; pointer-events:none;
   }
 
-  header{
-    display:flex; align-items:center; justify-content:space-between;
-    padding:22px 6%; border-bottom:1px solid var(--line);
-    position:relative; z-index:5;
+  /* ===== BARRE D'ANNONCE ===== */
+  .announce-bar{
+    background:var(--announce-bg);
+    border-bottom:1px solid var(--line);
+    text-align:center;
+    padding:9px 16px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.75rem;
+    letter-spacing:0.5px;
+    color:var(--muted);
   }
-  .logo{font-size:1.15rem; font-weight:700; letter-spacing:0.5px;}
-  .logo span{color:var(--cyan);}
-  nav{display:flex; gap:32px; font-size:0.92rem; color:var(--muted);}
-  nav a:hover{color:var(--text);}
-  .cta-header{
-    background:var(--cyan); color:#04121a; font-weight:600; font-size:0.88rem;
-    padding:9px 18px; border-radius:6px;
+  .announce-bar i{color:var(--cyan);margin-right:6px;}
+  .announce-bar a{color:var(--cyan);border-bottom:1px dotted var(--cyan);}
+  html[data-theme="light"] .announce-bar i,
+  html[data-theme="light"] .announce-bar a{color:#0891b2;}
+  html[data-theme="light"] .announce-bar a{border-color:#0891b2;}
+
+  /* ===== FRAMER NAVBAR ===== */
+  .framer-nav-wrapper{
+    position:sticky;
+    top:12px;
+    z-index:100;
+    margin-top:12px;
+    padding:0 24px;
   }
+  .container{max-width:1200px;margin-inline:auto;}
+  .framer-navbar{
+    display:flex;align-items:center;justify-content:space-between;gap:18px;
+    background:var(--nav-bg);
+    -webkit-backdrop-filter:blur(20px);
+    backdrop-filter:blur(20px);
+    border:1px solid var(--nav-border);
+    border-radius:9999px;
+    box-shadow:0 8px 32px rgba(0,0,0,0.35);
+    padding:10px 14px 10px 20px;
+  }
+  html[data-theme="light"] .framer-navbar{box-shadow:0 8px 32px rgba(20,26,38,0.12);}
+  .brand{display:flex;align-items:center;gap:12px;flex-shrink:0;}
+  .brand-badge{
+    width:38px;height:38px;border-radius:12px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--cyan),var(--violet));
+    color:#04121a;font-size:1rem;
+  }
+  .brand-text{
+    font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:0.95rem;letter-spacing:0.5px;
+    display:flex;flex-direction:column;line-height:1.2;
+  }
+  .brand-text small{
+    font-family:'JetBrains Mono',monospace;font-weight:400;font-size:0.58rem;
+    color:var(--muted);letter-spacing:2px;
+  }
+  .nav-links{display:flex;gap:4px;}
+  .nav-item{
+    display:flex;align-items:center;gap:7px;
+    padding:9px 16px;border-radius:9999px;
+    font-size:0.88rem;color:var(--muted);white-space:nowrap;
+    transition:background 0.2s,color 0.2s;
+  }
+  .nav-item:hover{color:var(--text);background:var(--pill-hover);}
+  .nav-item.active{color:var(--text);background:var(--pill-active);}
+  .pulse-dot{
+    width:7px;height:7px;border-radius:50%;flex-shrink:0;
+    background:var(--green);box-shadow:0 0 8px var(--green);
+    animation:pulse-dot-anim 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse-dot-anim{50%{opacity:0.35;transform:scale(0.8);}}
+  .nav-actions{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+  .btn-icon-pill{
+    position:relative;width:40px;height:40px;border-radius:50%;
+    background:transparent;border:1px solid var(--nav-border);
+    color:var(--text);cursor:pointer;font-size:0.95rem;
+    display:flex;align-items:center;justify-content:center;
+    transition:border-color 0.2s,color 0.2s,box-shadow 0.2s;
+  }
+  .btn-icon-pill:hover{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 14px rgba(79,227,255,0.25);}
+  .btn-icon-pill .badge{
+    position:absolute;top:-4px;right:-4px;
+    min-width:17px;height:17px;padding:0 4px;border-radius:9999px;
+    background:var(--cyan);color:#04121a;
+    font-family:'JetBrains Mono',monospace;font-size:0.6rem;font-weight:600;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .btn-framer-primary{
+    display:flex;align-items:center;gap:8px;
+    background:linear-gradient(90deg,var(--cyan),var(--violet));
+    color:#04121a;font-weight:600;font-size:0.86rem;
+    padding:11px 20px;border-radius:9999px;white-space:nowrap;
+    transition:box-shadow 0.25s,transform 0.25s;
+  }
+  .btn-framer-primary:hover{box-shadow:0 0 24px rgba(79,227,255,0.45);transform:translateY(-1px);}
+  #burger-btn{display:none;}
+  /* Menu mobile déroulant */
+  .mobile-menu{
+    display:none;flex-direction:column;gap:4px;
+    background:var(--nav-bg);
+    -webkit-backdrop-filter:blur(20px);
+    backdrop-filter:blur(20px);
+    border:1px solid var(--nav-border);border-radius:24px;
+    margin-top:10px;padding:14px;
+    box-shadow:0 12px 40px rgba(0,0,0,0.4);
+  }
+  html[data-theme="light"] .mobile-menu{box-shadow:0 12px 40px rgba(20,26,38,0.15);}
+  .mobile-menu.open{display:flex;}
+  .mobile-menu a{padding:12px 16px;border-radius:9999px;color:var(--muted);font-size:0.92rem;display:flex;align-items:center;gap:8px;}
+  .mobile-menu a:hover,.mobile-menu a.active{color:var(--text);background:var(--pill-active);}
 
   /* HERO */
   .hero{position:relative; overflow:hidden; padding:110px 6% 100px; border-bottom:1px solid var(--line);}
@@ -160,23 +273,68 @@
     .grid-cards{grid-template-columns:1fr;}
     .reco{grid-template-columns:1fr; padding:60px 6%;}
     .hero h1{font-size:2.2rem;}
+    .nav-links{display:none;}
+    .btn-text-desktop{display:none;}
+    #burger-btn{display:flex;}
+    .brand-text small{display:none;}
+    .framer-nav-wrapper{padding:0 14px;top:8px;margin-top:8px;}
   }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="logo">PC<span>Store</span></div>
-  <nav>
-    <a href="#">Catalogue</a>
-    <a href="#">Trouver mon PC</a>
-    <a href="#">Mes réservations</a>
-    <a href="#">Contact</a>
-  </nav>
-  <a class="cta-header" href="#">Réserver</a>
+<div class="announce-bar">
+  <i class="fa-solid fa-bolt"></i>Stock disponible à Cotonou · Livraison en 24h · <a href="https://wa.me/2290160626130" target="_blank">WhatsApp direct</a>
+</div>
+
+<!-- Framer Style Floating Navbar -->
+<header class="framer-nav-wrapper">
+  <div class="container">
+    <nav class="framer-navbar">
+      <a href="#hero" class="brand">
+        <div class="brand-badge"><i class="fa-solid fa-microchip"></i></div>
+        <span class="brand-text">SOVECOM <small>CAPIE GROUP</small></span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#hero" class="nav-item active">Accueil</a>
+        <a href="#quiz" class="nav-item">Pour Vous <span class="pulse-dot"></span></a>
+        <a href="#catalog" class="nav-item">Catalogue</a>
+        <a href="#quiz" class="nav-item">Assistant</a>
+        <a href="#" class="nav-item">Boutiques</a>
+      </div>
+
+      <div class="nav-actions">
+        <button id="theme-toggle-btn" class="btn-icon-pill" title="Changer de thème (Clair/Sombre)">
+          <i class="fa-solid fa-moon" id="theme-icon"></i>
+        </button>
+
+        <button id="open-comparator-btn" class="btn-icon-pill" title="Comparateur">
+          <i class="fa-solid fa-sliders"></i> <span id="comparator-count" class="badge">0</span>
+        </button>
+
+        <a href="https://wa.me/2290160626130" target="_blank" class="btn-framer-primary">
+          <i class="fa-brands fa-whatsapp"></i> <span class="btn-text-desktop">Contact Cotonou</span>
+        </a>
+
+        <button id="burger-btn" class="btn-icon-pill" title="Menu" aria-label="Ouvrir le menu">
+          <i class="fa-solid fa-bars" id="burger-icon"></i>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Menu mobile -->
+    <div class="mobile-menu" id="mobile-menu">
+      <a href="#hero" class="nav-item active"><i class="fa-solid fa-house"></i> Accueil</a>
+      <a href="#quiz"><i class="fa-solid fa-wand-magic-sparkles"></i> Pour Vous <span class="pulse-dot"></span></a>
+      <a href="#catalog"><i class="fa-solid fa-laptop"></i> Catalogue</a>
+      <a href="#quiz"><i class="fa-solid fa-robot"></i> Assistant</a>
+      <a href="#"><i class="fa-solid fa-store"></i> Boutiques</a>
+    </div>
+  </div>
 </header>
 
-<div class="hero">
+<div class="hero" id="hero">
   <div class="grid-bg"></div>
   <div class="hero-inner">
     <div class="eyebrow">Stock disponible à Cotonou</div>
@@ -199,7 +357,7 @@
   </div>
 </div>
 
-<section>
+<section id="catalog">
   <div class="section-head">
     <div>
       <h2>Le catalogue</h2>
@@ -247,7 +405,7 @@
   </div>
 </section>
 
-<section class="reco">
+<section class="reco" id="quiz">
   <div>
     <h2>Pas sûr de ce qu'il te faut ?</h2>
     <p>Réponds à quelques questions sur ce que tu veux faire avec ton PC — montage, jeux, cours, dev — et on classe le catalogue selon ce qui te correspond vraiment, pas selon ce qui se vend le plus.</p>
@@ -276,6 +434,43 @@
   <div>© 2026 PCStore — Cotonou, Bénin</div>
   <div>Catalogue · Réservations · Contact</div>
 </footer>
+
+<script>
+  const themeBtn = document.getElementById('theme-toggle-btn');
+  const themeIcon = document.getElementById('theme-icon');
+  themeBtn.addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    document.documentElement.setAttribute('data-theme', isLight ? 'dark' : 'light');
+    themeIcon.className = isLight ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+    localStorage.setItem('theme', isLight ? 'dark' : 'light');
+  });
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme) {
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    if (savedTheme === 'light') themeIcon.className = 'fa-solid fa-sun';
+  }
+
+  const burgerBtn = document.getElementById('burger-btn');
+  const burgerIcon = document.getElementById('burger-icon');
+  const mobileMenu = document.getElementById('mobile-menu');
+  burgerBtn.addEventListener('click', () => {
+    const open = mobileMenu.classList.toggle('open');
+    burgerIcon.className = open ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
+  });
+  mobileMenu.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => {
+      mobileMenu.classList.remove('open');
+      burgerIcon.className = 'fa-solid fa-bars';
+    });
+  });
+
+  document.querySelectorAll('.nav-links .nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-links .nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+    });
+  });
+</script>
 
 </body>
 </html>

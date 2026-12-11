@@ -22,6 +22,7 @@ function buildData(body: Record<string, unknown>) {
     category: body.category as Category,
     shortDescription: (body.shortDescription as string) || "",
     price: body.price as number,
+    discount: typeof body.discount === "number" ? Math.min(100, Math.max(0, Math.round(body.discount))) : 0,
     stock: body.stock as number,
     cpu: body.cpu as string,
     gpu: body.gpu as string,

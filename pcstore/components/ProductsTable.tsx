@@ -49,8 +49,8 @@ export default function ProductsTable({ products }: { products: Product[] }) {
         </Link>
       </div>
 
-      <div className="bg-white border border-line rounded-[18px] overflow-hidden shadow-[0_14px_40px_-28px_rgba(107,91,216,0.5)]">
-        <table className="w-full border-collapse">
+      <div className="bg-white border border-line rounded-[18px] overflow-x-auto shadow-[0_14px_40px_-28px_rgba(107,91,216,0.5)]">
+        <table className="w-full min-w-[640px] border-collapse">
           <thead>
             <tr>
               {["Produit", "Catégorie", "Prix", "Stock", ""].map((h) => (
@@ -73,7 +73,23 @@ export default function ProductsTable({ products }: { products: Product[] }) {
                   </div>
                 </td>
                 <td className="px-5 py-4 text-[0.88rem] text-muted">{CATEGORY_LABELS[p.category as Category]}</td>
-                <td className="px-5 py-4 font-semibold text-[0.88rem]">{formatPrice(p.price)} F</td>
+                <td className="px-5 py-4 text-[0.88rem]">
+                  {p.discount > 0 ? (
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <span className="line-through text-muted text-[0.78rem]">
+                          {formatPrice(Math.round(p.price / (1 - p.discount / 100)))} F
+                        </span>
+                        <span className="bg-gradient-to-r from-red to-orange-500 text-white text-[0.65rem] font-bold px-1.5 py-0.5 rounded-full">
+                          -{p.discount}%
+                        </span>
+                      </div>
+                      <span className="font-bold text-green-700">{formatPrice(p.price)} F</span>
+                    </div>
+                  ) : (
+                    <span className="font-semibold">{formatPrice(p.price)} F</span>
+                  )}
+                </td>
                 <td className="px-5 py-4">{stockBadge(p.stock)}</td>
                 <td className="px-5 py-4">
                   <div className="flex gap-2">

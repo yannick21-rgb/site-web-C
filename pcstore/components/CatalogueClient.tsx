@@ -22,9 +22,19 @@ const PRICE_OPTIONS = [
   { value: "top", label: "1 000 000+ F" },
 ];
 
-export default function CatalogueClient({ products }: { products: Product[] }) {
-  const [cat, setCat] = useState<Cat>("all");
-  const [price, setPrice] = useState("all");
+export default function CatalogueClient({
+  products,
+  initialCat = "all",
+  initialPrice = "all",
+}: {
+  products: Product[];
+  initialCat?: string;
+  initialPrice?: string;
+}) {
+  const [cat, setCat] = useState<Cat>(
+    CATS.some((c) => c.value === initialCat) ? (initialCat as Cat) : "all"
+  );
+  const [price, setPrice] = useState(initialPrice);
 
   const filtered = useMemo(() => {
     return products.filter((p) => {

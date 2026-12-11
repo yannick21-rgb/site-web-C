@@ -29,14 +29,14 @@ function HeroCard({ product, leaving }: { product: Product; leaving: boolean }) 
   return (
     <Link
       href={`/produits/${product.id}`}
-      className={`block bg-white rounded-[28px] border border-line p-5 shadow-[0_30px_60px_-24px_rgba(107,91,216,0.4)] ${
+      className={`block bg-white rounded-[28px] border border-line p-5 shadow-[0_30px_60px_-24px_rgba(107,91,216,0.4)] h-[430px] flex flex-col ${
         leaving ? "animate-hero-leave pointer-events-none" : "animate-hero-in"
       }`}
       aria-label={`Voir la fiche du ${product.name}`}
     >
-      <div className="rounded-[20px] aspect-[16/10] relative overflow-hidden bg-[linear-gradient(135deg,#e7e1ff_0%,#f4eaff_55%,#eef0fb_100%)] mb-5 flex items-center justify-center">
+      <div className="rounded-[20px] aspect-[16/10] relative overflow-hidden bg-[linear-gradient(135deg,#dcefe2_0%,#ebf4ed_55%,#e6f0e8_100%)] mb-5 flex items-center justify-center">
         <div className="absolute w-[220px] h-[220px] rounded-full bg-[radial-gradient(circle,rgba(139,124,246,0.35),transparent_70%)]"></div>
-        <span className="relative font-sora font-extrabold text-[3.4rem] text-[#8b7cf6]/50 select-none">
+        <span className="relative font-sora font-extrabold text-[3.4rem] text-[#20b539]/50 select-none">
           {initials(product.name)}
         </span>
       </div>
@@ -54,7 +54,7 @@ function HeroCard({ product, leaving }: { product: Product; leaving: boolean }) 
             </span>
           ))}
         </div>
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-4 mt-auto">
           <div className="font-sora font-extrabold text-[1.4rem] leading-none">
             {formatPrice(product.price)}
             <span className="text-[0.78rem] font-semibold text-muted ml-1.5">FCFA</span>
@@ -162,7 +162,7 @@ export default function HeroCarousel({ products }: { products: Product[] }) {
             <div className="text-[0.68rem] font-semibold uppercase tracking-[1.5px] text-muted mb-1">
               Match
             </div>
-            <div className="font-sora font-extrabold text-[1.5rem] bg-[linear-gradient(135deg,#8b7cf6,#6a5cd8)] bg-clip-text text-transparent">
+            <div className="font-sora font-extrabold text-[1.5rem] bg-[linear-gradient(135deg,#20b539,#b5209c)] bg-clip-text text-transparent">
               {68 + ((progress * 7) % 30)}%
             </div>
           </div>
@@ -182,11 +182,11 @@ export default function HeroCarousel({ products }: { products: Product[] }) {
           </div>
         </div>
 
-        <div className="relative min-h-[430px]">
+        <div className="relative h-[430px]">
           {slots.map((s, i) => (
             <div
               key={s.product.id}
-              className={i === slots.length - 1 ? "relative z-[3]" : "absolute inset-0 z-[1]"}
+              className={i === slots.length - 1 ? "relative z-[3] h-full" : "absolute inset-0 z-[1]"}
             >
               <HeroCard product={s.product} leaving={i < slots.length - 1} />
             </div>

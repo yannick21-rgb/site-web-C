@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import LoginForm from "@/components/LoginForm";
+
+export const metadata: Metadata = {
+  title: "Connexion admin",
+  robots: { index: false, follow: false },
+};
 
 export default function AdminLoginPage() {
   return (

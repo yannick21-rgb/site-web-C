@@ -46,7 +46,14 @@ export default function ProductForm({ product }: { product?: Product }) {
   const [name, setName] = useState(product?.name ?? "");
   const [category, setCategory] = useState<string>(product?.category ?? "BUREAUTIQUE");
   const [shortDescription, setShortDescription] = useState(product?.shortDescription ?? "");
-  const [price, setPrice] = useState(product ? String(product.price) : "");
+  const [price, setPrice] = useState(
+    product && product.discount && product.discount < 100
+      ? String(Math.round(product.price / (1 - product.discount / 100)))
+      : product
+        ? String(product.price)
+        : ""
+  );
+  const [promoPrice, setPromoPrice] = useState(product?.discount ? String(product.price) : "");
   const [stock, setStock] = useState(product ? String(product.stock) : "");
   const [specs, setSpecs] = useState({
     cpu: product?.cpu ?? "",
@@ -66,6 +73,12 @@ export default function ProductForm({ product }: { product?: Product }) {
 
   const setSpec = (k: keyof typeof specs, v: string) => setSpecs((s) => ({ ...s, [k]: v }));
 
+  const numPrice = parseFloat(price);
+  const numPromo = parseFloat(promoPrice);
+  const hasDiscount = numPrice > 0 && numPromo > 0 && numPromo < numPrice;
+  const discountPercent = hasDiscount ? Math.round((1 - numPromo / numPrice) * 100) : 0;
+  const savings = hasDiscount ? Math.round(numPrice - numPromo) : 0;
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -74,11 +87,13 @@ export default function ProductForm({ product }: { product?: Product }) {
       name: name.trim(),
       category,
       shortDescription: shortDescription.trim(),
-      price: Number(price),
+      price: Math.round(hasDiscount ? numPromo : numPrice),
+      discount: Math.min(100, Math.max(0, discountPercent)),
       stock: Number(stock),
       ...specs,
       images: images.filter((i) => i.trim()),
-    };    try {
+    };
+    try {
       const res = await fetch(isEdit ? `/api/produits/${product!.id}` : "/api/produits", {
         method: isEdit ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -117,8 +132,37 @@ export default function ProductForm({ product }: { product?: Product }) {
             </select>
           </div>
           <div>
-            <label className="block text-[0.85rem] mb-2" htmlFor="f-price">Prix (FCFA) *</label>
+            <label className="block text-[0.85rem] mb-2" htmlFor="f-price">Prix normal (FCFA) *</label>
             <input id="f-price" className="field mono" type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} required />
+          </div>
+          <div>
+            <label className="block text-[0.85rem] mb-2" htmlFor="f-promo">Prix réduit (FCFA)</label>
+            <div className="relative">
+              <input
+                id="f-promo"
+                className="field mono pr-24"
+                type="number"
+                min="0"
+                value={promoPrice}
+                onChange={(e) => setPromoPrice(e.target.value)}
+                placeholder="Aucune remise"
+              />
+              {hasDiscount && (
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none rounded-xl bg-[linear-gradient(135deg,#20b539,#b5209c)] px-3 py-1.5 font-sora font-extrabold text-[0.95rem] leading-none text-white shadow-[0_10px_20px_-6px_rgba(32,181,57,0.55)]">
+                  -{discountPercent}%
+                </span>
+              )}
+            </div>
+            {hasDiscount ? (
+              <p className="text-muted text-[0.75rem] mt-1">
+                Remise appliquée automatiquement : <span className="font-semibold text-violet-deep">-{discountPercent}%</span> · Économie de{" "}
+                {savings.toLocaleString("fr-FR")} FCFA pour le client.
+              </p>
+            ) : (
+              <p className="text-muted text-[0.75rem] mt-1">
+                Laisser vide = aucune remise. Le pourcentage est calculé automatiquement.
+              </p>
+            )}
           </div>
           <div>
             <label className="block text-[0.85rem] mb-2" htmlFor="f-stock">Quantité en stock *</label>

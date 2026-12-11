@@ -9,16 +9,19 @@ export default function Gallery({ images, name }: { images: string[]; name: stri
 
   return (
     <div>
-      <div className="bg-[linear-gradient(135deg,#e7e1ff_0%,#f4eaff_55%,#eef0fb_100%)] border border-line rounded-[24px] aspect-[4/3] flex items-center justify-center relative overflow-hidden mb-[14px]">
+      <div className="bg-[linear-gradient(135deg,#dcefe2_0%,#ebf4ed_55%,#e6f0e8_100%)] border border-line rounded-[24px] aspect-[4/3] flex items-center justify-center relative overflow-hidden mb-[14px]">
         <div className="absolute w-[340px] h-[340px] rounded-full bg-[radial-gradient(circle,rgba(139,124,246,0.25),transparent_70%)]"></div>
         {imgs[idx] ? (
           <img
             src={imgs[idx]}
             alt={`${name} — vue ${idx + 1}`}
             className="w-full h-full object-cover z-[1]"
+            width={800}
+            height={600}
+            decoding="async"
           />
         ) : (
-          <div className="relative font-sora font-extrabold text-[5.5rem] text-[#8b7cf6]/40 z-[1]">
+          <div className="relative font-sora font-extrabold text-[5.5rem] text-[#20b539]/40 z-[1]">
             {initials(name)}
           </div>
         )}
@@ -35,9 +38,17 @@ export default function Gallery({ images, name }: { images: string[]; name: stri
               aria-label={`Vue ${i + 1}`}
             >
               {img ? (
-                <img src={img} alt="" className="w-full h-full object-cover" />
+                <img
+                  src={img}
+                  alt=""
+                  className="w-full h-full object-cover"
+                  width={160}
+                  height={160}
+                  loading="lazy"
+                  decoding="async"
+                />
               ) : (
-                <span className="font-sora font-bold text-[#8b7cf6]/50 flex items-center justify-center h-full">
+                <span className="font-sora font-bold text-[#20b539]/50 flex items-center justify-center h-full">
                   {initials(name)}
                 </span>
               )}

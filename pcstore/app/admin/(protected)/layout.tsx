@@ -4,6 +4,7 @@ import AdminSidebar from "@/components/AdminSidebar";
 
 export const metadata: Metadata = {
   title: "Admin — CAPIE GROUP",
+  robots: { index: false, follow: false },
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

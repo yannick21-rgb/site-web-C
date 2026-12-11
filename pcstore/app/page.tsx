@@ -4,8 +4,24 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import HeroCarousel from "@/components/HeroCarousel";
 import ProductCard from "@/components/ProductCard";
+import { site } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
+
+const localBusinessJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Store",
+  name: site.legalName,
+  url: site.url,
+  description: site.description,
+  telephone: site.phones,
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: site.address.street,
+    addressLocality: site.address.city,
+    addressCountry: site.address.country,
+  },
+};
 
 const FEATURES = [
   {
@@ -27,7 +43,7 @@ const FEATURES = [
   },
   {
     title: "Recommandation guidée",
-    desc: "Un questionnaire de 3 questions classe le catalogue selon ton vrai usage.",
+    desc: "Un questionnaire de 2 questions filtre le catalogue selon ton vrai usage.",
     icon: (
       <>
         <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
@@ -113,8 +129,13 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
+      />
       <Header />
 
+      <main>
       {/* HERO */}
       <section className="relative overflow-hidden px-[6%] pt-[40px] pb-[70px] lg:pl-[calc(6%+84px)] lg:pt-[60px]">
         <div className="hero-bg"></div>
@@ -124,7 +145,7 @@ export default async function HomePage() {
               Le bon PC,
               <br />
               pas le PC par{" "}
-              <span className="bg-[linear-gradient(135deg,#8b7cf6,#6a5cd8)] bg-clip-text text-transparent">
+              <span className="bg-[linear-gradient(135deg,#20b539,#b5209c)] bg-clip-text text-transparent">
                 défaut
               </span>
               .
@@ -207,7 +228,7 @@ export default async function HomePage() {
               Commencer le questionnaire →
             </Link>
           </div>
-          <div className="bg-[linear-gradient(150deg,#e9e3ff_0%,#f3efff_50%,#ffffff_100%)] p-[clamp(28px,5vw,52px)] flex flex-col justify-center gap-7 border-t lg:border-t-0 lg:border-l border-line">
+          <div className="bg-[linear-gradient(150deg,var(--surface-2)_0%,var(--surface)_100%)] p-[clamp(28px,5vw,52px)] flex flex-col justify-center gap-7 border-t lg:border-t-0 lg:border-l border-line">
             {[
               ["Studio Pro X", "94%", "Tu veux faire quoi avec, principalement ?"],
               ["Aster RX-15", "78%", "Ton budget approximatif ?"],
@@ -220,7 +241,7 @@ export default async function HomePage() {
                 </div>
                 <div className="h-[8px] bg-white border border-line rounded-full overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[linear-gradient(90deg,#8b7cf6,#6a5cd8)]"
+                    className="h-full rounded-full bg-[linear-gradient(90deg,#20b539,#b5209c)]"
                     style={{ width: score.replace("%", "") + "%" }}
                   ></div>
                 </div>
@@ -232,7 +253,7 @@ export default async function HomePage() {
       </section>
 
       {/* STATISTIQUES */}
-      <section className="bg-[linear-gradient(120deg,#8b7cf6_0%,#6a5cd8_100%)] px-[6%] py-[64px] lg:py-[80px]">
+      <section className="bg-[linear-gradient(120deg,#20b539_0%,#b5209c_100%)] px-[6%] py-[64px] lg:py-[80px]">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 text-white">
           {STATS.map((s) => (
             <div key={s.label} className="flex flex-col items-start gap-3">
@@ -258,7 +279,7 @@ export default async function HomePage() {
             {TESTIMONIALS.map((t) => (
               <div key={t.name} className="bg-navy-2 border border-white/10 rounded-[24px] p-7 flex flex-col gap-5">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full bg-[linear-gradient(135deg,#8b7cf6,#6a5cd8)] flex items-center justify-center font-sora font-bold">
+                  <div className="w-12 h-12 rounded-full bg-[linear-gradient(135deg,#20b539,#b5209c)] flex items-center justify-center font-sora font-bold">
                     {t.name.split(" ").map((w) => w[0]).join("")}
                   </div>
                   <div>
@@ -289,6 +310,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      </main>
 
       <Footer />
     </div>
