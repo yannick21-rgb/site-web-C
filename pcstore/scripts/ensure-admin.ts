@@ -10,10 +10,8 @@ const ADMIN_PASSWORD = process.env.ADMIN_CREATE_PASSWORD;
 
 async function main() {
   if (!ADMIN_PASSWORD) {
-    console.error(
-      "[ensure-admin] ADMIN_CREATE_PASSWORD est requis. Aucun mot de passe par défaut n'est utilisé."
-    );
-    process.exit(1);
+    console.log("[ensure-admin] ADMIN_CREATE_PASSWORD non défini — aucun admin créé.");
+    return;
   }
   if (ADMIN_PASSWORD.length < 8) {
     console.error("[ensure-admin] Le mot de passe doit contenir au moins 8 caractères.");

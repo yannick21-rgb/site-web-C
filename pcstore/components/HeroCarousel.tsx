@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Product } from "@prisma/client";
-import { CATEGORY_LABELS_UPPER, formatPrice, initials } from "@/lib/format";
+import { CATEGORY_LABELS_UPPER, formatPrice, initials, splitImages } from "@/lib/format";
 import type { Category } from "@/lib/types";
 
 const ROTATION_MS = 3500;
@@ -25,6 +25,7 @@ type Slot = { product: Product; leaving: boolean };
 
 function HeroCard({ product, leaving }: { product: Product; leaving: boolean }) {
   const specPills = [product.ram, product.storage, product.screen];
+  const image = splitImages(product.images)[0];
 
   return (
     <Link
@@ -35,10 +36,23 @@ function HeroCard({ product, leaving }: { product: Product; leaving: boolean }) 
       aria-label={`Voir la fiche du ${product.name}`}
     >
       <div className="rounded-[20px] aspect-[16/10] relative overflow-hidden bg-[linear-gradient(135deg,#dcefe2_0%,#ebf4ed_55%,#e6f0e8_100%)] mb-5 flex items-center justify-center">
-        <div className="absolute w-[220px] h-[220px] rounded-full bg-[radial-gradient(circle,rgba(139,124,246,0.35),transparent_70%)]"></div>
-        <span className="relative font-sora font-extrabold text-[3.4rem] text-[#20b539]/50 select-none">
-          {initials(product.name)}
-        </span>
+        {image ? (
+          <img
+            src={image}
+            alt={product.name}
+            className="absolute inset-0 w-full h-full object-cover"
+            width={800}
+            height={500}
+            decoding="async"
+          />
+        ) : (
+          <>
+            <div className="absolute w-[220px] h-[220px] rounded-full bg-[radial-gradient(circle,rgba(139,124,246,0.35),transparent_70%)]"></div>
+            <span className="relative font-sora font-extrabold text-[3.4rem] text-[#20b539]/50 select-none">
+              {initials(product.name)}
+            </span>
+          </>
+        )}
       </div>
 
       <div className="px-1 pb-1">
@@ -157,18 +171,7 @@ export default function HeroCarousel({ products }: { products: Product[] }) {
         onTouchStart={() => setPaused(true)}
         onTouchEnd={() => setPaused(false)}
       >
-        <div className="absolute -top-8 -right-6 z-[6] hidden sm:block">
-          <div className="bg-white rounded-2xl px-4 py-3 shadow-[0_16px_36px_-14px_rgba(107,91,216,0.45)] animate-float border border-line">
-            <div className="text-[0.68rem] font-semibold uppercase tracking-[1.5px] text-muted mb-1">
-              Match
-            </div>
-            <div className="font-sora font-extrabold text-[1.5rem] bg-[linear-gradient(135deg,#20b539,#b5209c)] bg-clip-text text-transparent">
-              {68 + ((progress * 7) % 30)}%
-            </div>
-          </div>
-        </div>
-
-        <div className="absolute -bottom-6 -left-8 z-[5] hidden sm:block">
+        <div className="absolute -top-5 -right-5 z-[5] hidden sm:block">
           <div
             className="bg-navy rounded-2xl px-4 py-3 text-lime shadow-[0_16px_36px_-14px_rgba(21,19,31,0.7)] animate-float border border-white/10"
             style={{ ["--float-delay" as string]: "1.4" }}

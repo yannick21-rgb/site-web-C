@@ -44,3 +44,15 @@ export function stockLabel(stock: number): string {
   if (stock <= 2) return `${stock} en stock`;
   return `${stock} en stock`;
 }
+
+/** Marque déduite du nom du produit (premier mot). */
+export function brandOf(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? "";
+}
+
+/** Prix d'origine avant remise, ou null si pas de remise active. */
+export function originalPrice(price: number, discount: number | null | undefined): number | null {
+  const d = discount ?? 0;
+  if (d <= 0 || d >= 100) return null;
+  return Math.round(price / (1 - d / 100));
+}

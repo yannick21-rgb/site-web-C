@@ -36,7 +36,12 @@ export default function ReservationsTable({ reservations }: { reservations: ResW
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
-    if (res.ok) router.refresh();
+    if (res.ok) {
+      router.refresh();
+    } else {
+      const data = await res.json().catch(() => null);
+      alert(data?.error || "Mise à jour impossible.");
+    }
   };
 
   return (

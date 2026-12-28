@@ -6,8 +6,11 @@ import { useState } from "react";
 import type { Product } from "@prisma/client";
 import { CATEGORY_LABELS, formatPrice } from "@/lib/format";
 import type { Category } from "@/lib/types";
+import StockBadge from "@/components/StockBadge";
 
-export default function ProductsTable({ products }: { products: Product[] }) {
+type ProductWithMovements = Product & { _count: { movements: number } };
+
+export default function ProductsTable({ products }: { products: ProductWithMovements[] }) {
   const router = useRouter();
   const [q, setQ] = useState("");
 
@@ -15,24 +18,35 @@ export default function ProductsTable({ products }: { products: Product[] }) {
     p.name.toLowerCase().includes(q.toLowerCase())
   );
 
+  const toggleArchive = async (p: ProductWithMovements) => {
+    const archive = !p.archivedAt;
+    const ok = archive
+      ? confirm(`Archiver « ${p.name} » ? Il disparaîtra du catalogue public, mais restera visible ici avec son historique.`)
+      : confirm(`Restaurer « ${p.name} » dans le catalogue public ?`);
+    if (!ok) return;
+
+    const res = await fetch(`/api/produits/${p.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ archivedAt: archive ? new Date().toISOString() : null }),
+    });
+    if (res.ok) router.refresh();
+    else {
+      const data = await res.json().catch(() => null);
+      alert(data?.error || "Impossible de modifier ce produit.");
+    }
+  };
+
   const remove = async (id: string, name: string) => {
     if (!confirm(`Supprimer « ${name} » ? Cette action est irréversible.`)) return;
     const res = await fetch(`/api/produits/${id}`, { method: "DELETE" });
     if (res.ok) {
       router.refresh();
     } else {
-      alert("Impossible de supprimer ce produit.");
+      const data = await res.json().catch(() => null);
+      alert(data?.error || "Impossible de supprimer ce produit.");
     }
   };
-
-  const stockBadge = (stock: number) =>
-    stock <= 0 ? (
-      <span className="badge-pill stock-out">Rupture</span>
-    ) : stock <= 2 ? (
-      <span className="badge-pill stock-low">{stock} en stock</span>
-    ) : (
-      <span className="badge-pill stock-ok">{stock} en stock</span>
-    );
 
   return (
     <div>
@@ -49,11 +63,11 @@ export default function ProductsTable({ products }: { products: Product[] }) {
         </Link>
       </div>
 
-      <div className="bg-white border border-line rounded-[18px] overflow-x-auto shadow-[0_14px_40px_-28px_rgba(107,91,216,0.5)]">
-        <table className="w-full min-w-[640px] border-collapse">
+      <div className="bg-white border border-line rounded-[18px] overflow-x-auto shadow-[0_14px_40px_-28px_rgba(32,181,57,0.5)]">
+        <table className="w-full min-w-[760px] border-collapse">
           <thead>
             <tr>
-              {["Produit", "Catégorie", "Prix", "Stock", ""].map((h) => (
+              {["Produit", "Catégorie", "Prix", "Stock", "Mouvements", ""].map((h) => (
                 <th
                   key={h}
                   className="text-left text-[0.72rem] font-semibold text-muted uppercase tracking-[0.5px] px-5 py-3.5 border-b border-line bg-surface-2"
@@ -71,6 +85,7 @@ export default function ProductsTable({ products }: { products: Product[] }) {
                   <div className="text-[0.78rem] text-muted font-medium">
                     {p.cpu} · {p.gpu} · {p.ram}
                   </div>
+                  {p.archivedAt && <span className="badge-pill status-refused mt-1">Archivé</span>}
                 </td>
                 <td className="px-5 py-4 text-[0.88rem] text-muted">{CATEGORY_LABELS[p.category as Category]}</td>
                 <td className="px-5 py-4 text-[0.88rem]">
@@ -90,28 +105,42 @@ export default function ProductsTable({ products }: { products: Product[] }) {
                     <span className="font-semibold">{formatPrice(p.price)} F</span>
                   )}
                 </td>
-                <td className="px-5 py-4">{stockBadge(p.stock)}</td>
-                <td className="px-5 py-4">
-                  <div className="flex gap-2">
-                    <Link
-                      href={`/admin/produits/${p.id}/modifier`}
-                      className="bg-white border border-line rounded-full px-4 py-2 text-[0.78rem] font-medium text-muted hover:border-violet hover:text-violet-deep transition-colors"
-                    >
-                      Modifier
-                    </Link>
-                    <button
-                      className="bg-white border border-line rounded-full px-4 py-2 text-[0.78rem] font-medium text-muted hover:border-red hover:text-red transition-colors cursor-pointer"
-                      onClick={() => remove(p.id, p.name)}
-                    >
-                      Suppr.
-                    </button>
-                  </div>
-                </td>
+                <td className="px-5 py-4"><StockBadge stock={p.stock} stockMin={p.stockMin} />
+                    <div className="text-[0.72rem] text-muted mt-1">Seuil {p.stockMin}</div>
+                  </td>
+                  <td className="px-5 py-4 text-[0.82rem] text-muted">
+                    {p._count.movements}
+                  </td>
+                  <td className="px-5 py-4">
+                    <div className="flex gap-2">
+                      <Link
+                        href={`/admin/produits/${p.id}/modifier`}
+                        className="bg-white border border-line rounded-full px-4 py-2 text-[0.78rem] font-medium text-muted hover:border-green hover:text-green transition-colors"
+                      >
+                        Modifier
+                      </Link>
+                      <button
+                        onClick={() => toggleArchive(p)}
+                        className="bg-white border border-line rounded-full px-4 py-2 text-[0.78rem] font-medium text-amber hover:border-amber hover:text-amber transition-colors cursor-pointer"
+                        title={p.archivedAt ? "Restaurer dans le catalogue" : "Archiver le produit"}
+                      >
+                        {p.archivedAt ? "Restaurer" : "Archiver"}
+                      </button>
+                      <button
+                        className="bg-white border border-line rounded-full px-4 py-2 text-[0.78rem] font-medium text-muted hover:border-red hover:text-red transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        onClick={() => remove(p.id, p.name)}
+                        disabled={p._count.movements > 0}
+                        title={p._count.movements > 0 ? "Suppression impossible : historique de stock." : "Supprimer le produit"}
+                      >
+                        Suppr.
+                      </button>
+                    </div>
+                  </td>
               </tr>
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-5 py-10 text-center text-muted text-[0.85rem]">
+                <td colSpan={6} className="px-5 py-10 text-center text-muted text-[0.85rem]">
                   Aucun produit trouvé.
                 </td>
               </tr>

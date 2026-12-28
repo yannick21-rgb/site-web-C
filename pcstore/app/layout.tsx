@@ -19,27 +19,35 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: {
-    default: `${site.name} — Ordinateurs à Cotonou : achat et réservation`,
-    template: `%s | ${site.name}`,
-  },
+  title: `${site.name} — Ordinateurs et matériel à Cotonou`,
   description: site.description,
   keywords: [...site.keywords],
   applicationName: site.name,
   authors: [{ name: site.legalName }],
+  classification: "Matériel informatique",
+  formatDetection: { email: false, address: false, telephone: false },
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "fr_FR",
     url: site.url,
     siteName: site.name,
-    title: `${site.name} — Ordinateurs à Cotonou : achat et réservation`,
+    title: `${site.name} — Ordinateurs et matériel à Cotonou`,
     description: site.description,
+    images: [
+      {
+        url: "/og-cover.png",
+        width: 1200,
+        height: 630,
+        alt: `${site.name} — Ordinateurs et matériel à Cotonou`,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${site.name} — Ordinateurs à Cotonou`,
+    title: `${site.name} — Ordinateurs et matériel à Cotonou`,
     description: site.description,
+    images: ["/og-cover.png"],
   },
   robots: {
     index: true,
@@ -52,6 +60,42 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#15131f",
+};
+
+const siteJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${site.url}#organization`,
+      name: site.legalName,
+      url: site.url,
+      telephone: site.phones,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: site.address.street,
+        addressLocality: site.address.city,
+        addressCountry: site.address.country,
+      },
+      contactPoint: [
+        {
+          "@type": "ContactPoint",
+          telephone: site.phones,
+          contactType: "customer service",
+          areaServed: "BJ",
+          availableLanguage: ["fr"],
+        },
+      ],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${site.url}#website`,
+      url: site.url,
+      name: site.name,
+      inLanguage: "fr",
+      publisher: { "@id": `${site.url}#organization` },
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -72,7 +116,13 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

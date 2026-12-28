@@ -2,16 +2,25 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import type { SessionUser } from "@/lib/auth";
+import type { Role } from "@/lib/types";
+import { canManageProducts, canManageUsers } from "@/lib/permissions";
 
-const NAV = [
-  { href: "/admin", label: "Tableau de bord" },
-  { href: "/admin/produits", label: "Produits" },
-  { href: "/admin/reservations", label: "Réservations" },
+const NAV: { href: string; label: string; roles: Role[] }[] = [
+  { href: "/admin", label: "Tableau de bord", roles: ["ADMIN", "GERANT", "EMPLOYE"] },
+  { href: "/admin/produits", label: "Produits", roles: ["ADMIN", "GERANT"] },
+  { href: "/admin/stock", label: "Mouvements de stock", roles: ["ADMIN", "GERANT", "EMPLOYE"] },
+  { href: "/admin/alertes", label: "Alertes stock", roles: ["ADMIN", "GERANT", "EMPLOYE"] },
+  { href: "/admin/utilisateurs", label: "Utilisateurs", roles: ["ADMIN"] },
 ];
 
-export default function AdminSidebar({ email }: { email: string }) {
+export default function AdminSidebar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const router = useRouter();
+
+  const links = NAV.filter((n) => n.roles.includes(user.role));
+  const showProducts = canManageProducts(user.role);
+  const showUsers = canManageUsers(user.role);
 
   const logout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -26,7 +35,7 @@ export default function AdminSidebar({ email }: { email: string }) {
         <span className="text-muted text-[0.68rem] font-semibold uppercase tracking-[2px]">admin</span>
       </div>
       <nav className="flex lg:flex-col gap-1.5">
-        {NAV.map((n) => {
+        {links.map((n) => {
           const active = pathname === n.href || (n.href !== "/admin" && pathname.startsWith(n.href));
           return (
             <Link
@@ -34,12 +43,12 @@ export default function AdminSidebar({ email }: { email: string }) {
               href={n.href}
               className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-[0.9rem] font-medium transition-colors ${
                 active
-                  ? "bg-violet-deep text-white shadow-[0_10px_24px_-12px_rgba(107,92,216,0.7)]"
+                  ? "bg-green text-white shadow-[0_10px_24px_-12px_rgba(32,181,57,0.7)]"
                   : "text-muted hover:bg-surface-2 hover:text-ink"
               }`}
             >
               <span
-                className={`w-2 h-2 rounded-full ${active ? "bg-lime" : "bg-[#d5d1e8]"}`}
+                className={`w-2 h-2 rounded-full ${active ? "bg-lime" : "bg-[#cfe0d4]"}`}
               ></span>
               {n.label}
             </Link>
@@ -47,7 +56,18 @@ export default function AdminSidebar({ email }: { email: string }) {
         })}
       </nav>
       <div className="mt-auto pt-[18px] border-t border-line px-4 pb-3 text-[0.8rem] text-muted flex flex-col gap-3">
-        {email && <span className="break-all font-medium">{email}</span>}
+        {showProducts || showUsers ? (
+          <div className="px-2">
+            <div className="text-ink font-semibold">{user.name || user.email}</div>
+            <div className="text-[0.72rem]">{user.role}</div>
+          </div>
+        ) : (
+          <div className="px-2">
+            <div className="text-ink font-semibold">{user.name || user.email}</div>
+            <div className="text-[0.72rem]">{user.role}</div>
+          </div>
+        )}
+        {user.email && <span className="break-all font-medium">{user.email}</span>}
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-[0.8rem] font-medium text-muted hover:text-ink transition-colors"

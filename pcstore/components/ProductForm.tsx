@@ -12,11 +12,7 @@ const CATEGORIES = [
   { value: "DEVELOPPEMENT", label: "Développement" },
 ] as const;
 
-const IMAGE_PLACEHOLDERS = [
-  "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&q=60",
-  "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&q=60",
-  "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&q=60",
-];
+const MAX_IMAGES = 6;
 
 const SECTIONS: { title: string; fields: { name: "cpu" | "gpu" | "ram" | "storage" | "screen" | "connectivity" | "battery" | "weight"; label: string; placeholder?: string }[] }[] = [
   {
@@ -55,6 +51,7 @@ export default function ProductForm({ product }: { product?: Product }) {
   );
   const [promoPrice, setPromoPrice] = useState(product?.discount ? String(product.price) : "");
   const [stock, setStock] = useState(product ? String(product.stock) : "");
+  const [stockMin, setStockMin] = useState(product ? String(product.stockMin) : "2");
   const [specs, setSpecs] = useState({
     cpu: product?.cpu ?? "",
     gpu: product?.gpu ?? "",
@@ -66,7 +63,7 @@ export default function ProductForm({ product }: { product?: Product }) {
     weight: product?.weight ?? "",
   });
   const [images, setImages] = useState<string[]>(
-    product && splitImages(product.images).length > 0 ? splitImages(product.images) : [...IMAGE_PLACEHOLDERS]
+    product && splitImages(product.images).length > 0 ? splitImages(product.images) : [""]
   );
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -90,6 +87,7 @@ export default function ProductForm({ product }: { product?: Product }) {
       price: Math.round(hasDiscount ? numPromo : numPrice),
       discount: Math.min(100, Math.max(0, discountPercent)),
       stock: Number(stock),
+      stockMin: Number(stockMin),
       ...specs,
       images: images.filter((i) => i.trim()),
     };
@@ -112,11 +110,19 @@ export default function ProductForm({ product }: { product?: Product }) {
   const setImage = (i: number, v: string) =>
     setImages((prev) => prev.map((x, j) => (j === i ? v : x)));
 
+  const addImageField = () => {
+    setImages((prev) => (prev.length < MAX_IMAGES ? [...prev, ""] : prev));
+  };
+
+  const removeImageField = (i: number) => {
+    setImages((prev) => (prev.length <= 1 ? [""] : prev.filter((_, j) => j !== i)));
+  };
+
   return (
     <form onSubmit={submit} className="max-w-[760px]">
       <div className="bg-surface border border-line rounded-[20px] p-7 mb-4">
         <h2 className="text-[0.75rem] font-semibold text-violet-deep uppercase tracking-[1.5px] mb-4">
-          {SECTIONS[0].title}
+          Informations générales
         </h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
@@ -168,6 +174,11 @@ export default function ProductForm({ product }: { product?: Product }) {
             <label className="block text-[0.85rem] mb-2" htmlFor="f-stock">Quantité en stock *</label>
             <input id="f-stock" className="field mono" type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} required />
           </div>
+          <div>
+            <label className="block text-[0.85rem] mb-2" htmlFor="f-stockmin">Seuil d&apos;alerte *</label>
+            <input id="f-stockmin" className="field mono" type="number" min="0" value={stockMin} onChange={(e) => setStockMin(e.target.value)} required />
+            <p className="text-[0.72rem] text-muted mt-1">Alerte quand le stock est à ou sous ce seuil.</p>
+          </div>
           <div className="sm:col-span-2">
             <label className="block text-[0.85rem] mb-2" htmlFor="f-desc">Description courte</label>
             <textarea id="f-desc" className="field min-h-[70px] resize-y" value={shortDescription} onChange={(e) => setShortDescription(e.target.value)}></textarea>
@@ -198,20 +209,43 @@ export default function ProductForm({ product }: { product?: Product }) {
       ))}
 
       <div className="bg-surface border border-line rounded-[20px] p-7 mb-4">
-        <h2 className="text-[0.75rem] font-semibold text-violet-deep uppercase tracking-[1.5px] mb-2">Photos</h2>
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <h2 className="text-[0.75rem] font-semibold text-violet-deep uppercase tracking-[1.5px]">Photos</h2>
+          {images.length < MAX_IMAGES && (
+            <button
+              type="button"
+              onClick={addImageField}
+              className="text-[0.78rem] font-semibold text-green hover:underline"
+            >
+              + Ajouter une photo
+            </button>
+          )}
+        </div>
         <p className="text-muted text-[0.8rem] mb-4">
-          URL d&apos;images (3 proposées par défaut, modifiables). L&apos;upload de fichiers sera
-          branché sur un stockage cloud en V2.
+          Colle les URL des photos réelles de la machine (jusqu&apos;à {MAX_IMAGES}, ex. Cloudinary ou fichiers dans <code className="mono">/images/...</code>). La première photo sert de couverture.
         </p>
-        {images.map((img, i) => (
-          <input
-            key={i}
-            className="field mono !text-[0.82rem] mb-2"
-            placeholder={`URL image ${i + 1}`}
-            value={img}
-            onChange={(e) => setImage(i, e.target.value)}
-          />
-        ))}
+        <div className="space-y-2.5">
+          {images.map((img, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input
+                className="field mono !text-[0.82rem] flex-1"
+                placeholder={`URL photo ${i + 1} (ex. https://... ou /images/modele-1.jpg)`}
+                value={img}
+                onChange={(e) => setImage(i, e.target.value)}
+              />
+              {(images.length > 1 || img.trim().length > 0) && (
+                <button
+                  type="button"
+                  onClick={() => removeImageField(i)}
+                  className="rounded-xl border border-line bg-white px-3 py-2.5 text-[0.78rem] text-muted hover:border-red hover:text-red transition-colors"
+                  aria-label={`Supprimer la photo ${i + 1}`}
+                >
+                  Retirer
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
       {error && <div className="mono text-[0.78rem] text-red mb-4">{error}</div>}

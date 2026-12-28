@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getSessionEmail } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/lib/auth";
 import AdminSidebar from "@/components/AdminSidebar";
 
 export const metadata: Metadata = {
@@ -8,11 +9,12 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const email = await getSessionEmail();
+  const user = await getSessionUser();
+  if (!user) redirect("/admin/login");
 
   return (
     <div className="grid lg:grid-cols-[230px_1fr] min-h-screen">
-      <AdminSidebar email={email ?? ""} />
+      <AdminSidebar user={user} />
       <main className="px-[5%] lg:px-10 py-8 pb-14 min-w-0">{children}</main>
     </div>
   );

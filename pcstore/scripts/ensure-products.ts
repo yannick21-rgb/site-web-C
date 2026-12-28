@@ -1,139 +1,47 @@
 import { PrismaClient } from "@prisma/client";
+import { LEGACY_DEMO_PRODUCT_NAMES, REAL_CATALOG_PRODUCTS } from "../lib/catalog-seed";
 
 const prisma = new PrismaClient();
 
-const PRODUCTS: {
-  name: string;
-  category: string;
-  shortDescription: string;
-  price: number;
-  stock: number;
-  cpu: string;
-  gpu: string;
-  ram: string;
-  storage: string;
-  screen: string;
-  connectivity: string;
-  battery: string;
-  weight: string;
-}[] = [
-  {
-    name: "Studio Pro X",
-    category: "CREATION",
-    shortDescription:
-      "Pensé pour le montage 4K, le rendu 3D et les sessions multi-applications sans ralentissement. La config la plus puissante du catalogue.",
-    price: 1_150_000,
-    stock: 3,
-    cpu: "Ryzen 9 7940HS",
-    gpu: "RTX 4070",
-    ram: "32 Go DDR5",
-    storage: "1 To SSD",
-    screen: '16" QHD+ 165Hz',
-    connectivity: "2x USB-C, 3x USB-A, HDMI",
-    battery: "90Wh",
-    weight: "2.1 kg",
-  },
-  {
-    name: "Aster RX-15",
-    category: "GAMING",
-    shortDescription:
-      "Un vrai GPU dédié pour jouer en conditions, sans exploser le budget. Bonne machine pour le jeu et le développement.",
-    price: 720_000,
-    stock: 1,
-    cpu: "Ryzen 7 7735H",
-    gpu: "RTX 4060",
-    ram: "16 Go DDR5",
-    storage: "512 Go SSD",
-    screen: '15.6" FHD 144Hz',
-    connectivity: "2x USB-C, 2x USB-A, HDMI",
-    battery: "62Wh",
-    weight: "2.3 kg",
-  },
-  {
-    name: "Nova Slim 14",
-    category: "BUREAUTIQUE",
-    shortDescription:
-      "Léger, silencieux, endurant : l'essentiel pour les cours, Word, la navigation et les visios, sans surpayer des performances inutiles.",
-    price: 265_000,
-    stock: 7,
-    cpu: "Core i5-1235U",
-    gpu: "Intel Iris Xe",
-    ram: "8 Go DDR4",
-    storage: "256 Go SSD",
-    screen: '14" FHD IPS',
-    connectivity: "2x USB-C, 1x USB-A, HDMI",
-    battery: "56Wh",
-    weight: "1.4 kg",
-  },
-  {
-    name: "Dev Edge 13",
-    category: "DEVELOPPEMENT",
-    shortDescription:
-      "16 Go et un écran fin : le compromis idéal pour coder, lancer des conteneurs et tenir la journée sans prise.",
-    price: 480_000,
-    stock: 0,
-    cpu: "Core i7-1360P",
-    gpu: "Intel Iris Xe",
-    ram: "16 Go DDR4",
-    storage: "512 Go SSD",
-    screen: '13.3" QHD',
-    connectivity: "2x USB-C, 1x USB-A, HDMI",
-    battery: "68Wh",
-    weight: "1.3 kg",
-  },
-  {
-    name: "Eco Lite 15",
-    category: "BUREAUTIQUE",
-    shortDescription:
-      "Le PC d'entrée de gamme qui fait bien son travail : bureautique, navigation et vidéos. Simple et fiable.",
-    price: 199_000,
-    stock: 5,
-    cpu: "Ryzen 3 7320U",
-    gpu: "AMD Radeon",
-    ram: "8 Go DDR4",
-    storage: "256 Go SSD",
-    screen: '15.6" FHD',
-    connectivity: "2x USB-A, HDMI",
-    battery: "45Wh",
-    weight: "1.8 kg",
-  },
-  {
-    name: "Pixel Grid 16",
-    category: "CREATION",
-    shortDescription:
-      "32 Go pour le design graphique et la vidéo légère, avec un écran fidèle. L'alternative raisonnable au Studio Pro X.",
-    price: 890_000,
-    stock: 2,
-    cpu: "Ryzen 7 7840H",
-    gpu: "RTX 4060",
-    ram: "32 Go DDR5",
-    storage: "1 To SSD",
-    screen: '16" QHD 120Hz',
-    connectivity: "2x USB-C, 2x USB-A, HDMI",
-    battery: "76Wh",
-    weight: "2.0 kg",
-  },
-];
-
 async function main() {
-  const count = await prisma.product.count();
-  if (count > 0) {
-    console.log(`[ensure-products] ${count} produit(s) déjà présent(s) : rien à faire.`);
-    return;
+  const existing = await prisma.product.findMany({ select: { id: true, name: true } });
+
+  if (existing.length > 0) {
+    const legacySet = new Set<string>(LEGACY_DEMO_PRODUCT_NAMES);
+    const onlyLegacyDemo = existing.every((p) => legacySet.has(p.name));
+    const reservationCount = await prisma.reservation.count();
+
+    if (!onlyLegacyDemo || reservationCount > 0) {
+      console.log(`[ensure-products] ${existing.length} produit(s) déjà présent(s) : rien à faire.`);
+      return;
+    }
+
+    console.log("[ensure-products] Remplacement de l'ancien catalogue de démo par les 9 modèles réels...");
+    await prisma.stockMovement.deleteMany();
+    await prisma.product.deleteMany();
   }
-  for (const p of PRODUCTS) {
-    await prisma.product.create({
+
+  for (const p of REAL_CATALOG_PRODUCTS) {
+    const { images, ...rest } = p;
+    const created = await prisma.product.create({
       data: {
-        ...p,
-        images: [
-          "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&q=60",
-          "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&q=60",
-          "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&q=60",
-        ].join("\n"),
+        ...rest,
+        images: images.join("\n"),
       },
     });
+    if (created.stock > 0) {
+      await prisma.stockMovement.create({
+        data: {
+          productId: created.id,
+          type: "ENTREE",
+          quantity: created.stock,
+          reason: "INVENTAIRE",
+          note: "Stock initial",
+        },
+      });
+    }
   }
-  console.log(`[ensure-products] ${PRODUCTS.length} produits insérés (catalogue initial).`);
+  console.log(`[ensure-products] ${REAL_CATALOG_PRODUCTS.length} produits réels insérés.`);
 }
 
 main()
