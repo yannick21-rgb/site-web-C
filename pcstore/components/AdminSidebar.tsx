@@ -9,6 +9,8 @@ import { canManageProducts, canManageUsers } from "@/lib/permissions";
 const NAV: { href: string; label: string; roles: Role[] }[] = [
   { href: "/admin", label: "Tableau de bord", roles: ["ADMIN", "GERANT", "EMPLOYE"] },
   { href: "/admin/produits", label: "Produits", roles: ["ADMIN", "GERANT"] },
+  { href: "/admin/reservations", label: "Réservations", roles: ["ADMIN", "GERANT"] },
+  { href: "/admin/devis", label: "Devis & Services", roles: ["ADMIN", "GERANT"] },
   { href: "/admin/stock", label: "Mouvements de stock", roles: ["ADMIN", "GERANT", "EMPLOYE"] },
   { href: "/admin/alertes", label: "Alertes stock", roles: ["ADMIN", "GERANT", "EMPLOYE"] },
   { href: "/admin/utilisateurs", label: "Utilisateurs", roles: ["ADMIN"] },

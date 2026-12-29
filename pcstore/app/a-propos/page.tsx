@@ -31,7 +31,7 @@ export default function AProposPage() {
     <TrustPage
       kicker="À propos"
       title="CAPIE GROUP « SOVECOM »"
-      intro="Une entreprise béninoise installée à Cotonou, active dans l'informatique, l'électricité, le bâtiment, le froid et la climatisation, ainsi que le commerce général. Aujourd'hui, le site met l'accent sur la vente de PC portables."
+      intro="Une entreprise béninoise installée à Cotonou, spécialisée dans la vente de matériel informatique et d'électroménager neufs, ainsi que les prestations techniques en froid & climatisation, électricité, bâtiment et maintenance."
       jsonLd={jsonLd}
     >
       <div className="grid md:grid-cols-3 gap-5">
@@ -68,8 +68,11 @@ export default function AProposPage() {
           <div>• Commerce général</div>
         </div>
         <p className="text-muted text-[0.86rem] leading-[1.6] mt-5 pt-5 border-t border-line">
-          Ce site présente pour le moment la partie dédiée à la vente de PC. Pour les
-          autres activités, contacte directement l&apos;équipe.
+          Découvre notre catalogue informatique &amp; électroménager ou{" "}
+          <Link href="/services" className="font-semibold text-violet-deep underline underline-offset-2">
+            demande un devis pour nos services techniques
+          </Link>
+          .
         </p>
       </section>
 

@@ -5,13 +5,14 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CatalogueClient from "@/components/CatalogueClient";
 import { findUsage, usageToCategory } from "@/lib/usages";
+import { CATEGORIES, universeForCategory, type Category, type Universe } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const title = "Catalogue de PC portables à Cotonou | CAPIE GROUP";
+  const title = "Catalogue Informatique & Électroménager à Cotonou | CAPIE GROUP";
   const description =
-    "Tous nos ordinateurs disponibles à Cotonou : études, bureautique, gaming, création, développement, data, CAO et usages métiers. Specs vérifiées, prix en FCFA, paiement en boutique.";
+    "Ordinateurs portables neufs et appareils électroménagers (climatiseurs, réfrigérateurs, TV, machines à laver, cuisine) disponibles à Cotonou. Specs vérifiées, prix en FCFA, garantie 12 mois.";
 
   return {
     title,
@@ -28,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
           url: "/og-cover.png",
           width: 1200,
           height: 630,
-          alt: "CAPIE GROUP — Ordinateurs et matériel à Cotonou",
+          alt: "CAPIE GROUP — Informatique, Électroménager & Services à Cotonou",
         },
       ],
     },
@@ -49,18 +50,36 @@ const BUDGET_TO_PRICE: Record<string, string> = {
   ultra: "top",
 };
 
+function parseUniverse(raw?: string): "all" | Universe {
+  if (!raw) return "all";
+  const up = raw.toUpperCase();
+  if (up === "INFORMATIQUE" || up === "PC") return "INFORMATIQUE";
+  if (up === "ELECTROMENAGER" || up === "ELECTRO") return "ELECTROMENAGER";
+  return "all";
+}
+
+function parseCategory(raw?: string): Category | null {
+  if (!raw) return null;
+  const up = raw.toUpperCase();
+  return CATEGORIES.includes(up as Category) ? (up as Category) : null;
+}
+
 export default async function CataloguePage({
   searchParams,
 }: {
-  searchParams: { usage?: string; budget?: string };
+  searchParams: { univers?: string; cat?: string; usage?: string; budget?: string };
 }) {
-  const products = await prisma.product.findMany({ where: { archivedAt: null }, orderBy: { price: "asc" } });
+  const products = await prisma.product.findMany({
+    where: { archivedAt: null },
+    orderBy: { price: "asc" },
+  });
+
   const catalogJsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: "Catalogue de PC portables à Cotonou",
+    name: "Catalogue Informatique & Électroménager à Cotonou",
     description:
-      "Tous les ordinateurs disponibles à Cotonou : études, bureautique, gaming, création, développement, data, CAO et usages métiers.",
+      "Ordinateurs portables neufs et appareils électroménagers disponibles à Cotonou chez CAPIE GROUP.",
     url: `${site.url}/catalogue`,
     isPartOf: { "@id": `${site.url}#website` },
     mainEntity: {
@@ -73,7 +92,14 @@ export default async function CataloguePage({
       })),
     },
   };
-  const initialCat = usageToCategory(searchParams.usage) ?? "all";
+
+  const directCat = parseCategory(searchParams.cat);
+  const usageCat = usageToCategory(searchParams.usage);
+  const initialCat = directCat ?? usageCat ?? "all";
+  let initialUniverse = parseUniverse(searchParams.univers);
+  if (initialUniverse === "all" && initialCat !== "all") {
+    initialUniverse = universeForCategory(initialCat);
+  }
   const initialPrice = (searchParams.budget && BUDGET_TO_PRICE[searchParams.budget]) || "all";
   const usageLabel = findUsage(searchParams.usage)?.label;
 
@@ -87,6 +113,7 @@ export default async function CataloguePage({
       <main>
         <CatalogueClient
           products={products}
+          initialUniverse={initialUniverse}
           initialCat={initialCat}
           initialPrice={initialPrice}
           usageLabel={usageLabel}

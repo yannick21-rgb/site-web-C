@@ -2,7 +2,7 @@ import Link from "next/link";
 import { site, waLink } from "@/lib/site";
 
 export default function Footer() {
-  const wa = waLink("Bonjour, j'ai besoin d'un conseil pour choisir un ordinateur portable à Cotonou.");
+  const wa = waLink("Bonjour CAPIE GROUP, j'ai besoin d'un conseil (PC, électroménager ou service) à Cotonou.");
 
   return (
     <footer className="bg-navy text-white px-[6%] py-10 border-t border-white/10 mt-4">
@@ -36,6 +36,9 @@ export default function Footer() {
           <div className="flex flex-col gap-2.5 text-[0.9rem] text-white/70">
             <Link href="/" className="hover:text-lime transition-colors">Accueil</Link>
             <Link href="/catalogue" className="hover:text-lime transition-colors">Catalogue</Link>
+            <Link href="/catalogue?univers=informatique" className="hover:text-lime transition-colors">Informatique</Link>
+            <Link href="/catalogue?univers=electromenager" className="hover:text-lime transition-colors">Électroménager</Link>
+            <Link href="/services" className="hover:text-lime transition-colors">Services & Devis</Link>
             <Link href="/a-propos" className="hover:text-lime transition-colors">À propos</Link>
           </div>
         </div>

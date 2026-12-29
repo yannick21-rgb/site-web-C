@@ -37,8 +37,8 @@ export default function ConfidentialitePage() {
           </h2>
           <ul className="space-y-2.5 text-[0.9rem] leading-[1.65] text-muted list-disc pl-5">
             <li>
-              <strong className="text-ink">Formulaire de réservation :</strong> nom complet, numéro
-              de téléphone, modèle choisi et commentaire facultatif.
+              <strong className="text-ink">Formulaires de réservation &amp; de devis :</strong> nom
+              complet, numéro de téléphone, quartier/ville, produit ou service souhaité et message.
             </li>
             <li>
               <strong className="text-ink">Échanges WhatsApp / téléphone :</strong> les informations

@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Product } from "@prisma/client";
-import { CATEGORY_LABELS, formatPrice } from "@/lib/format";
-import type { Category } from "@/lib/types";
+import { categoryLabel, formatPrice, productHighlights, universeLabel } from "@/lib/format";
 import StockBadge from "@/components/StockBadge";
 
 type ProductWithMovements = Product & { _count: { movements: number } };
@@ -83,11 +82,14 @@ export default function ProductsTable({ products }: { products: ProductWithMovem
                 <td className="px-5 py-4 text-[0.88rem]">
                   <div className="font-semibold">{p.name}</div>
                   <div className="text-[0.78rem] text-muted font-medium">
-                    {p.cpu} · {p.gpu} · {p.ram}
+                    {productHighlights(p).slice(0, 3).join(" · ") || universeLabel(p.universe)}
                   </div>
                   {p.archivedAt && <span className="badge-pill status-refused mt-1">Archivé</span>}
                 </td>
-                <td className="px-5 py-4 text-[0.88rem] text-muted">{CATEGORY_LABELS[p.category as Category]}</td>
+                <td className="px-5 py-4 text-[0.88rem] text-muted">
+                  <div>{categoryLabel(p.category)}</div>
+                  <div className="text-[0.72rem] text-muted/80">{universeLabel(p.universe)}</div>
+                </td>
                 <td className="px-5 py-4 text-[0.88rem]">
                   {p.discount > 0 ? (
                     <div className="flex flex-col gap-1">

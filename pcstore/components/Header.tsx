@@ -8,22 +8,23 @@ import CookieBanner from "@/components/CookieBanner";
 
 const WHATSAPP_URL =
   "https://wa.me/2290160626130?text=" +
-  encodeURIComponent("Bonjour, je cherche un ordinateur à Cotonou. Quelles sont vos disponibilités ?");
+  encodeURIComponent("Bonjour CAPIE GROUP, j'ai besoin d'un renseignement (informatique, électroménager ou service) à Cotonou.");
 
 const NAV_LINKS = [
   { href: "/", label: "Accueil" },
   { href: "/catalogue", label: "Catalogue" },
+  { href: "/services", label: "Services" },
   { href: "/garantie", label: "Garantie" },
   { href: "/faq", label: "FAQ" },
   { href: WHATSAPP_URL, label: "Contact", external: true },
 ];
 
 const TICKER_ITEMS = [
+  "PC portables & Électroménager neufs",
+  "Services : Froid & Clim · Électricité · Bâtiment",
   "Prix en FCFA, sans surprise",
-  "Retrait à Cotonou — Carrefour Dedokpo",
-  "Paiement en boutique sur place",
-  "Machines testées avant vente",
-  "Garantie 12 mois",
+  "Retrait à Cotonou — Dedokpo & Segbeya",
+  "Garantie 12 mois & SAV local",
   "WhatsApp : +229 01 60 62 61 30",
 ];
 

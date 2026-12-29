@@ -8,62 +8,78 @@ datasource db {
 }
 
 model Product {
-  id               String        @id @default(cuid())
+  id               String          @id @default(cuid())
   name             String
+  universe         String          @default("INFORMATIQUE")
   category         String
   shortDescription String
   price            Int
-  discount         Int           @default(0)
+  discount         Int             @default(0)
   stock            Int
-  stockMin         Int           @default(1)
-  cpu              String
-  gpu              String
-  ram              String
-  storage          String
-  screen           String
-  connectivity     String
-  battery          String
-  weight           String
-  images           String        @default("")
+  stockMin         Int             @default(1)
+  cpu              String          @default("")
+  gpu              String          @default("")
+  ram              String          @default("")
+  storage          String          @default("")
+  screen           String          @default("")
+  connectivity     String          @default("")
+  battery          String          @default("")
+  weight           String          @default("")
+  specsJson        String          @default("")
+  images           String          @default("")
   archivedAt       DateTime?
   reservations     Reservation[]
   movements        StockMovement[]
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 }
 
 model StockMovement {
-  id        String             @id @default(cuid())
-  productId String
-  product   Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
-  type      String
-  quantity  Int
-  reason                    String   @default("AUTRE")
-  note                      String?
-  reversalOfId              String?
-  cancelledByMovementId     String?
-  userId    String?
-  user      AdminUser?         @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt DateTime           @default(now())
+  id                    String     @id @default(cuid())
+  productId             String
+  product               Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type                  String
+  quantity              Int
+  reason                String     @default("AUTRE")
+  note                  String?
+  reversalOfId          String?
+  cancelledByMovementId String?
+  userId                String?
+  user                  AdminUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt             DateTime   @default(now())
 }
 
 model Reservation {
-  id         String   @id @default(cuid())
-  productId  String
-  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  clientName String
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  clientName  String
   clientPhone String
-  comment    String?
-  status     String   @default("EN_ATTENTE")
-  createdAt  DateTime @default(now())
+  comment     String?
+  status      String   @default("EN_ATTENTE")
+  createdAt   DateTime @default(now())
+}
+
+model ServiceRequest {
+  id           String   @id @default(cuid())
+  serviceType  String
+  clientName   String
+  clientPhone  String
+  location     String
+  urgency      String   @default("NORMALE")
+  description  String
+  status       String   @default("NOUVEAU")
+  internalNote String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 model AdminUser {
-  id           String             @id @default(cuid())
-  email        String             @unique
+  id           String          @id @default(cuid())
+  email        String          @unique
   passwordHash String
   name         String?
-  role         String            @default("ADMIN")
-  createdAt    DateTime           @default(now())
+  role         String          @default("ADMIN")
+  createdAt    DateTime        @default(now())
   movements    StockMovement[]
 }

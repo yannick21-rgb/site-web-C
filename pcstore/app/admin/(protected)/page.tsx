@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
-  const [products, recentMovements, weekMovements] = await Promise.all([
+  const [products, recentMovements, weekMovements, pendingReservations, newQuotes] = await Promise.all([
     prisma.product.findMany({ where: { archivedAt: null }, orderBy: { stock: "asc" } }),
     prisma.stockMovement.findMany({
       orderBy: { createdAt: "desc" },
@@ -16,16 +16,20 @@ export default async function DashboardPage() {
       include: { product: true, user: true },
     }),
     prisma.stockMovement.count({ where: { createdAt: { gte: weekAgo } } }),
+    prisma.reservation.count({ where: { status: "EN_ATTENTE" } }),
+    prisma.serviceRequest.count({ where: { status: "NOUVEAU" } }),
   ]);
 
   const lowStock = products.filter((p) => p.stock <= p.stockMin);
   const totalStock = products.reduce((acc, p) => acc + p.stock, 0);
 
   const stats = [
-    { label: "Produits", value: products.length, color: "text-green" },
-    { label: "Stock faible", value: lowStock.length, color: "text-amber" },
-    { label: "Mouvements (7 jours)", value: weekMovements, color: "text-green" },
-    { label: "Stock total", value: totalStock, color: "text-ink" },
+    { label: "Produits actifs", value: products.length, color: "text-green", href: "/admin/produits" },
+    { label: "Stock faible", value: lowStock.length, color: "text-amber", href: "/admin/alertes" },
+    { label: "Réservations en attente", value: pendingReservations, color: "text-violet-deep", href: "/admin/reservations" },
+    { label: "Nouveaux devis", value: newQuotes, color: "text-green", href: "/admin/devis" },
+    { label: "Mouvements (7 j)", value: weekMovements, color: "text-ink", href: "/admin/stock" },
+    { label: "Unités en stock", value: totalStock, color: "text-ink", href: "/admin/stock" },
   ];
 
   return (
@@ -44,14 +48,18 @@ export default async function DashboardPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
         {stats.map((s) => (
-          <div key={s.label} className="bg-white border border-line rounded-[18px] p-5 shadow-[0_12px_34px_-24px_rgba(32,181,57,0.45)]">
+          <Link
+            key={s.label}
+            href={s.href}
+            className="bg-white border border-line rounded-[18px] p-5 shadow-[0_12px_34px_-24px_rgba(32,181,57,0.45)] hover:border-green transition-colors"
+          >
             <div className="text-[0.72rem] font-semibold text-muted uppercase tracking-[0.5px] mb-[10px]">
               {s.label}
             </div>
             <div className={`font-sora font-extrabold text-[1.7rem] ${s.color}`}>{s.value}</div>
-          </div>
+          </Link>
         ))}
       </div>
 

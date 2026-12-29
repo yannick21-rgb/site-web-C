@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requireApiUser } from "@/lib/api-auth";
-import { CATEGORY_LABELS } from "@/lib/format";
-import type { Category } from "@/lib/types";
+import { categoryLabel, universeLabel } from "@/lib/format";
 import { csvResponse } from "@/lib/csv";
 
 /** Export CSV du stock courant (tous les produits, y compris archivés). */
@@ -16,10 +15,11 @@ export async function GET() {
 
   return csvResponse(
     `stock-${new Date().toISOString().slice(0, 10)}.csv`,
-    ["Produit", "Catégorie", "Prix", "Stock", "Seuil", "Statut", "Mouvements", "Archivé le"],
+    ["Produit", "Rayon", "Catégorie", "Prix", "Stock", "Seuil", "Statut", "Mouvements", "Archivé le"],
     products.map((p) => [
       p.name,
-      CATEGORY_LABELS[p.category as Category] ?? p.category,
+      universeLabel(p.universe),
+      categoryLabel(p.category),
       p.price,
       p.stock,
       p.stockMin,

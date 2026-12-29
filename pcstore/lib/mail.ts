@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { prisma } from "@/lib/db";
 import { site } from "@/lib/site";
+import { serviceTypeLabel } from "@/lib/format";
 
 type SendResult = { ok: boolean; mode: "email" | "log" | "skipped" | "error" };
 
@@ -49,7 +50,7 @@ export async function sendEmail(args: { to: string[]; subject: string; html: str
 
   try {
     const resend = new Resend(apiKey);
-    const from = process.env.EMAIL_FROM || "PCStore <onboarding@resend.dev>";
+    const from = process.env.EMAIL_FROM || "CAPIE GROUP <onboarding@resend.dev>";
     await resend.emails.send({ from, to: args.to, subject: args.subject, html: args.html, text: args.text });
     return { ok: true, mode: "email" };
   } catch (err) {
@@ -75,7 +76,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 const loginShell = (inner: string) => `
 <div style="font-family:Inter,Arial,sans-serif;background:#0a0e14;color:#e7ecf3;padding:32px;border-radius:12px">
-  <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7d8aa0">PCStore — CAPIE GROUP</div>
+  <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7d8aa0">CAPIE GROUP « SOVECOM »</div>
   ${inner}
 </div>`;
 
@@ -101,7 +102,7 @@ export async function notifyAccountCreatedToUser(data: {
 
   return sendEmail({
     to: [data.email],
-    subject: "[PCStore] Ton compte a été créé",
+    subject: "[CAPIE GROUP] Ton compte a été créé",
     text,
     html: loginShell(`
       <h2 style="color:#4fe3ff;font-family:monospace;letter-spacing:1px;margin:8px 0 4px">Bienvenue, ton compte est créé</h2>
@@ -139,7 +140,7 @@ export async function notifyAccountCreatedByAdmin(data: {
 
   return sendEmail({
     to: [data.createdBy],
-    subject: "[PCStore] Compte ouvert",
+    subject: "[CAPIE GROUP] Compte ouvert",
     text,
     html: loginShell(`
       <h2 style="color:#4fe3ff;font-family:monospace;letter-spacing:1px;margin:8px 0 4px">Compte ouvert</h2>
@@ -157,7 +158,7 @@ export async function notifyAccountCreatedByAdmin(data: {
 
 const shell = (inner: string) => `
 <div style="font-family:Inter,Arial,sans-serif;background:#0a0e14;color:#e7ecf3;padding:32px;border-radius:12px">
-  <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7d8aa0">PCStore — CAPIE GROUP</div>
+  <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7d8aa0">CAPIE GROUP « SOVECOM »</div>
   ${inner}
 </div>`;
 
@@ -183,7 +184,7 @@ export async function notifyNewReservation(data: {
     `\nÀ traiter dans le back-office : ${reservationsUrl}`;
 
   return sendStaffMail({
-    subject: `[PCStore] Nouvelle réservation — ${data.clientName}`,
+    subject: `[CAPIE GROUP] Nouvelle réservation — ${data.clientName}`,
     text,
     html: shell(`
       <h2 style="color:#4fe3ff;font-family:monospace;letter-spacing:1px;margin:8px 0 4px">Nouvelle réservation #${id}</h2>
@@ -224,7 +225,7 @@ export async function notifyStockAlert(data: {
     `\nBack-office : ${alertsUrl} et ${stockUrl}`;
 
   return sendStaffMail({
-    subject: `[PCStore] Alerte stock — ${data.productName}`,
+    subject: `[CAPIE GROUP] Alerte stock — ${data.productName}`,
     text,
     html: shell(`
       <h2 style="color:#ff6b6b;font-family:monospace;letter-spacing:1px;margin:8px 0 4px">Alerte stock</h2>
@@ -239,6 +240,55 @@ export async function notifyStockAlert(data: {
         <a href="${alertsUrl}" style="color:#4fe3ff">Voir les alertes →</a>
         &nbsp;·&nbsp;
         <a href="${stockUrl}" style="color:#4fe3ff">Enregistrer un mouvement →</a>
+      </p>
+    `),
+  });
+}
+
+/** Notification : nouvelle demande de devis / service. */
+export async function notifyNewServiceRequest(data: {
+  requestId: string;
+  serviceType: string;
+  clientName: string;
+  clientPhone: string;
+  location: string;
+  urgency: string;
+  description: string;
+}) {
+  const id = escapeHtml(data.requestId.slice(-6));
+  const typeLabel = serviceTypeLabel(data.serviceType);
+  const safeType = escapeHtml(typeLabel);
+  const safeName = escapeHtml(data.clientName);
+  const safePhone = escapeHtml(data.clientPhone);
+  const safeLocation = escapeHtml(data.location);
+  const safeUrgency = escapeHtml(data.urgency === "URGENTE" ? "Urgente" : "Normale");
+  const safeDesc = escapeHtml(data.description).replace(/\n/g, "<br/>");
+  const devisUrl = `${BASE_URL}/admin/devis`;
+
+  const text =
+    `Nouvelle demande de devis #${data.requestId.slice(-6)}\n` +
+    `Service : ${typeLabel}\n` +
+    `Client : ${data.clientName} (${data.clientPhone})\n` +
+    `Lieu : ${data.location}\n` +
+    `Urgence : ${data.urgency === "URGENTE" ? "Urgente" : "Normale"}\n` +
+    `Détails : ${data.description}\n` +
+    `\nTraiter dans le back-office : ${devisUrl}`;
+
+  return sendStaffMail({
+    subject: `[CAPIE GROUP] Nouvelle demande de devis (${typeLabel}) — ${data.clientName}`,
+    text,
+    html: shell(`
+      <h2 style="color:#4fe3ff;font-family:monospace;letter-spacing:1px;margin:8px 0 4px">Demande de devis #${id}</h2>
+      <table style="margin-top:16px;border-collapse:collapse;font-size:14px">
+        <tr><td style="padding:6px 16px 6px 0;color:#7d8aa0">Service</td><td><b>${safeType}</b></td></tr>
+        <tr><td style="padding:6px 16px 6px 0;color:#7d8aa0">Client</td><td><b>${safeName}</b></td></tr>
+        <tr><td style="padding:6px 16px 6px 0;color:#7d8aa0">Téléphone</td><td><b>${safePhone}</b></td></tr>
+        <tr><td style="padding:6px 16px 6px 0;color:#7d8aa0">Lieu</td><td>${safeLocation}</td></tr>
+        <tr><td style="padding:6px 16px 6px 0;color:#7d8aa0">Urgence</td><td><b>${safeUrgency}</b></td></tr>
+        <tr><td style="padding:6px 16px 6px 0;color:#7d8aa0;vertical-align:top">Besoin</td><td>${safeDesc}</td></tr>
+      </table>
+      <p style="margin-top:20px;font-size:14px">
+        <a href="${devisUrl}" style="color:#4fe3ff">Ouvrir les demandes de devis →</a>
       </p>
     `),
   });

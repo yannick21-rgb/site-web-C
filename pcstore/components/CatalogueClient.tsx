@@ -2,20 +2,25 @@
 
 import { useMemo, useState } from "react";
 import type { Product } from "@prisma/client";
-import { brandOf } from "@/lib/format";
+import { brandOf, categoryLabel, parseSpecsJson } from "@/lib/format";
 import { waLink } from "@/lib/site";
+import {
+  APPLIANCE_CATEGORIES,
+  CATEGORIES,
+  PC_CATEGORIES,
+  type Category,
+  type Universe,
+} from "@/lib/types";
 import ProductCard from "@/components/ProductCard";
 
-type Cat = "all" | "GAMING" | "BUREAUTIQUE" | "CREATION" | "DEVELOPPEMENT";
-
+type UniverseFilter = "all" | Universe;
+type CatFilter = "all" | Category;
 type Sort = "price-asc" | "price-desc" | "name" | "stock" | "newest";
 
-const CATS: { value: Cat; label: string }[] = [
-  { value: "all", label: "Tout" },
-  { value: "GAMING", label: "Gaming" },
-  { value: "BUREAUTIQUE", label: "Bureautique" },
-  { value: "CREATION", label: "Création" },
-  { value: "DEVELOPPEMENT", label: "Développement" },
+const UNIVERSE_TABS: { value: UniverseFilter; label: string }[] = [
+  { value: "all", label: "Tout le catalogue" },
+  { value: "INFORMATIQUE", label: "Informatique & PC" },
+  { value: "ELECTROMENAGER", label: "Électroménager" },
 ];
 
 const PRICE_OPTIONS = [
@@ -51,17 +56,20 @@ const storageLabel = (value: number) => (value >= 1024 ? `${value / 1024} To` : 
 
 export default function CatalogueClient({
   products,
+  initialUniverse = "all",
   initialCat = "all",
   initialPrice = "all",
   usageLabel,
 }: {
   products: Product[];
+  initialUniverse?: UniverseFilter;
   initialCat?: string;
   initialPrice?: string;
   usageLabel?: string;
 }) {
-  const [cat, setCat] = useState<Cat>(
-    CATS.some((c) => c.value === initialCat) ? (initialCat as Cat) : "all",
+  const [universe, setUniverse] = useState<UniverseFilter>(initialUniverse);
+  const [cat, setCat] = useState<CatFilter>(
+    CATEGORIES.includes(initialCat as Category) ? (initialCat as CatFilter) : "all",
   );
   const [price, setPrice] = useState(initialPrice);
   const [query, setQuery] = useState("");
@@ -71,23 +79,67 @@ export default function CatalogueClient({
   const [ssd, setSsd] = useState("all");
   const [sort, setSort] = useState<Sort>("price-asc");
 
+  const universeScoped = useMemo(
+    () => (universe === "all" ? products : products.filter((p) => p.universe === universe)),
+    [products, universe],
+  );
+
+  const visibleCategories: { value: CatFilter; label: string }[] = useMemo(() => {
+    const list: Category[] =
+      universe === "INFORMATIQUE"
+        ? PC_CATEGORIES
+        : universe === "ELECTROMENAGER"
+          ? APPLIANCE_CATEGORIES
+          : CATEGORIES;
+    return [
+      { value: "all", label: "Tout" },
+      ...list.map((c) => ({ value: c, label: categoryLabel(c) })),
+    ];
+  }, [universe]);
+
+  const showPcSpecsFilters = universe !== "ELECTROMENAGER";
+
   const brands = useMemo(
-    () => Array.from(new Set(products.map((p) => brandOf(p.name)))).sort((a, b) => a.localeCompare(b, "fr")),
-    [products],
+    () =>
+      Array.from(new Set(universeScoped.map((p) => brandOf(p.name)).filter(Boolean))).sort((a, b) =>
+        a.localeCompare(b, "fr"),
+      ),
+    [universeScoped],
   );
+
   const rams = useMemo(
-    () => Array.from(new Set(products.map((p) => parseRam(p.ram)).filter((v) => v > 0))).sort((a, b) => a - b),
-    [products],
+    () =>
+      Array.from(new Set(universeScoped.map((p) => parseRam(p.ram)).filter((v) => v > 0))).sort(
+        (a, b) => a - b,
+      ),
+    [universeScoped],
   );
+
   const ssds = useMemo(
-    () => Array.from(new Set(products.map((p) => parseStorage(p.storage)).filter((v) => v > 0))).sort((a, b) => a - b),
-    [products],
+    () =>
+      Array.from(
+        new Set(universeScoped.map((p) => parseStorage(p.storage)).filter((v) => v > 0)),
+      ).sort((a, b) => a - b),
+    [universeScoped],
   );
+
+  const selectUniverse = (next: UniverseFilter) => {
+    setUniverse(next);
+    setCat("all");
+    setBrand("all");
+    if (next === "ELECTROMENAGER") {
+      setRam("all");
+      setSsd("all");
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const rows = products.filter((p) => {
-      const haystack = `${p.name} ${p.cpu} ${p.ram} ${p.storage} ${p.screen}`.toLowerCase();
+      const customSpecsText = parseSpecsJson(p.specsJson)
+        .map((s) => `${s.label} ${s.value}`)
+        .join(" ");
+      const haystack = `${p.name} ${categoryLabel(p.category)} ${p.cpu} ${p.ram} ${p.storage} ${p.screen} ${customSpecsText}`.toLowerCase();
       const okPrice =
         price === "all" ||
         (price === "low" && p.price < 300_000) ||
@@ -96,10 +148,11 @@ export default function CatalogueClient({
         (price === "top" && p.price >= 1_000_000);
       return (
         (!q || haystack.includes(q)) &&
+        (universe === "all" || p.universe === universe) &&
         (cat === "all" || p.category === cat) &&
         (brand === "all" || brandOf(p.name) === brand) &&
-        (ram === "all" || String(parseRam(p.ram)) === ram) &&
-        (ssd === "all" || String(parseStorage(p.storage)) === ssd) &&
+        (!showPcSpecsFilters || ram === "all" || String(parseRam(p.ram)) === ram) &&
+        (!showPcSpecsFilters || ssd === "all" || String(parseStorage(p.storage)) === ssd) &&
         (!stockOnly || p.stock > 0) &&
         okPrice
       );
@@ -113,9 +166,10 @@ export default function CatalogueClient({
       sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     else sorted.sort((a, b) => a.price - b.price);
     return sorted;
-  }, [products, cat, price, brand, ram, ssd, stockOnly, query, sort]);
+  }, [products, universe, cat, price, brand, ram, ssd, stockOnly, query, sort, showPcSpecsFilters]);
 
   const reset = () => {
+    setUniverse("all");
     setCat("all");
     setPrice("all");
     setQuery("");
@@ -137,9 +191,38 @@ export default function CatalogueClient({
             Sélection pour : {usageLabel}
           </span>
         )}
-        <p className="text-muted text-[0.98rem] mb-[24px]">
-          Toutes les machines disponibles à Cotonou, avec les vraies caractéristiques.
+        <p className="text-muted text-[0.98rem] mb-[22px]">
+          Ordinateurs portables neufs et appareils électroménagers disponibles à Cotonou, avec des
+          caractéristiques réelles et des prix clairs en FCFA.
         </p>
+
+        {/* SÉLECTEUR DE RAYON (UNIVERS) */}
+        <div className="flex flex-wrap gap-2 mb-5">
+          {UNIVERSE_TABS.map((tab) => {
+            const count =
+              tab.value === "all"
+                ? products.length
+                : products.filter((p) => p.universe === tab.value).length;
+            const active = universe === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => selectUniverse(tab.value)}
+                className={`rounded-full px-5 py-2.5 text-[0.86rem] font-semibold transition-all border ${
+                  active
+                    ? "bg-navy text-white border-navy shadow-[0_12px_26px_-14px_rgba(21,19,31,0.75)]"
+                    : "bg-white text-ink border-line hover:border-violet-deep"
+                }`}
+              >
+                {tab.label}
+                <span className={`ml-2 text-[0.75rem] ${active ? "text-lime" : "text-muted"}`}>
+                  ({count})
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-4">
           <input
@@ -147,7 +230,11 @@ export default function CatalogueClient({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher un modèle, un CPU…"
+            placeholder={
+              universe === "ELECTROMENAGER"
+                ? "Rechercher clim, frigo, TV, Inverter…"
+                : "Rechercher un modèle, un CPU, une clim…"
+            }
             aria-label="Rechercher dans le catalogue"
           />
           <select
@@ -163,32 +250,36 @@ export default function CatalogueClient({
               </option>
             ))}
           </select>
-          <select
-            className="field !w-full cursor-pointer"
-            value={ram}
-            onChange={(e) => setRam(e.target.value)}
-            aria-label="Filtrer par mémoire"
-          >
-            <option value="all">Toutes les RAM</option>
-            {rams.map((r) => (
-              <option key={r} value={String(r)}>
-                {ramLabel(r)}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field !w-full cursor-pointer"
-            value={ssd}
-            onChange={(e) => setSsd(e.target.value)}
-            aria-label="Filtrer par stockage"
-          >
-            <option value="all">Tous les stockages</option>
-            {ssds.map((s) => (
-              <option key={s} value={String(s)}>
-                {storageLabel(s)}
-              </option>
-            ))}
-          </select>
+          {showPcSpecsFilters && rams.length > 0 && (
+            <select
+              className="field !w-full cursor-pointer"
+              value={ram}
+              onChange={(e) => setRam(e.target.value)}
+              aria-label="Filtrer par mémoire RAM"
+            >
+              <option value="all">Toutes les RAM (PC)</option>
+              {rams.map((r) => (
+                <option key={r} value={String(r)}>
+                  {ramLabel(r)}
+                </option>
+              ))}
+            </select>
+          )}
+          {showPcSpecsFilters && ssds.length > 0 && (
+            <select
+              className="field !w-full cursor-pointer"
+              value={ssd}
+              onChange={(e) => setSsd(e.target.value)}
+              aria-label="Filtrer par stockage SSD"
+            >
+              <option value="all">Tous les stockages (PC)</option>
+              {ssds.map((s) => (
+                <option key={s} value={String(s)}>
+                  {storageLabel(s)}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             className="field !w-full cursor-pointer"
             value={sort}
@@ -214,7 +305,7 @@ export default function CatalogueClient({
 
         <div className="flex justify-between items-center flex-wrap gap-4">
           <div className="flex gap-2 flex-wrap">
-            {CATS.map((c) => (
+            {visibleCategories.map((c) => (
               <button
                 key={c.value}
                 className={`chip ${cat === c.value ? "active" : ""}`}
@@ -241,7 +332,7 @@ export default function CatalogueClient({
 
       <div className="px-[6%] pt-7 text-[0.8rem] font-medium text-muted flex justify-between items-center gap-3 flex-wrap">
         <span>
-          {filtered.length} {filtered.length > 1 ? "machines" : "machine"}
+          {filtered.length} {filtered.length > 1 ? "produits" : "produit"}
           {stockOnly ? " en stock" : ""}
         </span>
         <button
@@ -265,7 +356,7 @@ export default function CatalogueClient({
               Aucun résultat
             </div>
             <p className="text-muted mb-6">
-              Aucune machine ne correspond aux filtres sélectionnés.
+              Aucun produit ne correspond aux filtres sélectionnés.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <button className="btn-primary" onClick={reset}>
@@ -273,7 +364,7 @@ export default function CatalogueClient({
               </button>
               <a
                 href={waLink(
-                  "Bonjour, je cherche un ordinateur à Cotonou sans trouver mon bonheur sur le catalogue. Pouvez-vous m'aider ?",
+                  "Bonjour, je cherche un produit (PC ou électroménager) à Cotonou sans trouver mon bonheur sur le catalogue. Pouvez-vous m'aider ?",
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

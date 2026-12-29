@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Product } from "@prisma/client";
-import { CATEGORY_LABELS_UPPER, formatPrice, initials, splitImages } from "@/lib/format";
-import type { Category } from "@/lib/types";
+import { categoryLabelUpper, formatPrice, initials, productHighlights, splitImages } from "@/lib/format";
 
 const ROTATION_MS = 3500;
 const TRANSITION_MS = 620;
@@ -24,7 +23,7 @@ function usePrefersReducedMotion(): boolean {
 type Slot = { product: Product; leaving: boolean };
 
 function HeroCard({ product, leaving }: { product: Product; leaving: boolean }) {
-  const specPills = [product.ram, product.storage, product.screen];
+  const specPills = productHighlights(product).slice(0, 3);
   const image = splitImages(product.images)[0];
 
   return (
@@ -56,7 +55,7 @@ function HeroCard({ product, leaving }: { product: Product; leaving: boolean }) 
       </div>
 
       <div className="px-1 pb-1">
-        <span className="card-tag">{CATEGORY_LABELS_UPPER[product.category as Category]}</span>
+        <span className="card-tag">{categoryLabelUpper(product.category)}</span>
         <h3 className="font-sora font-bold text-[1.35rem] mt-1 mb-3">{product.name}</h3>
         <div className="flex flex-wrap gap-2 mb-4">
           {specPills.map((s) => (
@@ -180,7 +179,7 @@ export default function HeroCarousel({ products }: { products: Product[] }) {
               Stock à Cotonou
             </div>
             <div className="font-sora font-extrabold text-[1.1rem] mt-0.5">
-              {inStock.length} PC disponibles
+              {inStock.length} produits dispo
             </div>
           </div>
         </div>

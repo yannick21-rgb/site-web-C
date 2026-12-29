@@ -1,14 +1,14 @@
 import Link from "next/link";
 import type { Product } from "@prisma/client";
 import {
-  CATEGORY_LABELS_UPPER,
   brandOf,
+  categoryLabelUpper,
   formatPrice,
   initials,
   originalPrice,
+  productHighlights,
   splitImages,
 } from "@/lib/format";
-import type { Category } from "@/lib/types";
 import { waLink } from "@/lib/site";
 
 function WhatsAppIcon() {
@@ -27,6 +27,7 @@ export default function ProductCard({ product }: { product: Product }) {
   const discount = product.discount ?? 0;
   const beforePrice = originalPrice(product.price, discount);
   const brand = brandOf(product.name);
+  const highlights = productHighlights(product);
   const waHref = waLink(
     stock > 0
       ? `Bonjour, je suis intéressé par « ${product.name} » à ${formatPrice(product.price)} FCFA. Est-il toujours disponible ?`
@@ -71,25 +72,22 @@ export default function ProductCard({ product }: { product: Product }) {
 
       <div className="flex items-center gap-2 mb-[10px] flex-wrap">
         <span className="card-tag">
-          {brand} · {CATEGORY_LABELS_UPPER[product.category as Category]}
+          {brand} · {categoryLabelUpper(product.category)}
         </span>
         <span className="badge-pill text-muted border border-line bg-white !text-[0.68rem]">Neuf</span>
       </div>
       <h3 className="font-sora font-bold text-[1.15rem]">{product.name}</h3>
 
-      <div className="flex gap-x-2.5 gap-y-1 flex-wrap text-[0.76rem] font-medium text-muted mb-5 mt-2">
-        <span>{product.cpu}</span>
-        <span>·</span>
-        <span>{product.ram}</span>
-        <span>·</span>
-        <span>{product.storage}</span>
-        {product.screen && (
-          <>
-            <span>·</span>
-            <span>{product.screen}</span>
-          </>
-        )}
-      </div>
+      {highlights.length > 0 && (
+        <div className="flex gap-x-2.5 gap-y-1 flex-wrap text-[0.76rem] font-medium text-muted mb-5 mt-2">
+          {highlights.map((item, idx) => (
+            <span key={`${item}-${idx}`} className="inline-flex items-center gap-2.5">
+              {idx > 0 && <span>·</span>}
+              <span>{item}</span>
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="flex items-center justify-between mt-auto gap-3">
         <div className="leading-none">

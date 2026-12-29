@@ -1,8 +1,31 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireApiUser } from "@/lib/api-auth";
-import { CATEGORIES, type Category } from "@/lib/types";
-import { joinImages } from "@/lib/format";
+import {
+  CATEGORIES,
+  UNIVERSES,
+  universeForCategory,
+  type Category,
+  type ProductSpec,
+  type Universe,
+} from "@/lib/types";
+import { joinImages, stringifySpecsJson } from "@/lib/format";
+
+function normalizeSpecs(raw: unknown): string | undefined {
+  if (raw === undefined) return undefined;
+  if (typeof raw === "string") return raw.trim();
+  if (!Array.isArray(raw)) return "";
+  const list: ProductSpec[] = [];
+  for (const item of raw) {
+    if (item && typeof item === "object") {
+      const rec = item as Record<string, unknown>;
+      if (typeof rec.label === "string" && typeof rec.value === "string") {
+        list.push({ label: rec.label, value: rec.value });
+      }
+    }
+  }
+  return stringifySpecsJson(list);
+}
 
 function buildData(body: Record<string, unknown>) {
   const images =
@@ -13,27 +36,41 @@ function buildData(body: Record<string, unknown>) {
             ? body.images.filter((i): i is string => typeof i === "string")
             : [],
         );
+
+  const category = body.category as Category | undefined;
+  const universe: Universe | undefined =
+    body.universe !== undefined && UNIVERSES.includes(body.universe as Universe)
+      ? (body.universe as Universe)
+      : category
+        ? universeForCategory(category)
+        : undefined;
+
   return {
     name: typeof body.name === "string" ? body.name.trim() : undefined,
-    category: body.category as Category | undefined,
+    universe,
+    category,
     shortDescription:
       body.shortDescription === undefined
         ? undefined
         : typeof body.shortDescription === "string"
           ? body.shortDescription.trim()
           : "",
-    price: typeof body.price === "number" ? body.price : undefined,
-    discount: typeof body.discount === "number" ? Math.min(100, Math.max(0, Math.round(body.discount))) : undefined,
-    stock: typeof body.stock === "number" ? body.stock : undefined,
+    price: typeof body.price === "number" ? Math.round(body.price) : undefined,
+    discount:
+      typeof body.discount === "number"
+        ? Math.min(100, Math.max(0, Math.round(body.discount)))
+        : undefined,
+    stock: typeof body.stock === "number" ? Math.trunc(body.stock) : undefined,
     stockMin: typeof body.stockMin === "number" ? Math.max(0, Math.trunc(body.stockMin)) : undefined,
-    cpu: typeof body.cpu === "string" ? body.cpu : undefined,
-    gpu: typeof body.gpu === "string" ? body.gpu : undefined,
-    ram: typeof body.ram === "string" ? body.ram : undefined,
-    storage: typeof body.storage === "string" ? body.storage : undefined,
-    screen: typeof body.screen === "string" ? body.screen : undefined,
-    connectivity: typeof body.connectivity === "string" ? body.connectivity : undefined,
-    battery: typeof body.battery === "string" ? body.battery : undefined,
-    weight: typeof body.weight === "string" ? body.weight : undefined,
+    cpu: typeof body.cpu === "string" ? body.cpu.trim() : undefined,
+    gpu: typeof body.gpu === "string" ? body.gpu.trim() : undefined,
+    ram: typeof body.ram === "string" ? body.ram.trim() : undefined,
+    storage: typeof body.storage === "string" ? body.storage.trim() : undefined,
+    screen: typeof body.screen === "string" ? body.screen.trim() : undefined,
+    connectivity: typeof body.connectivity === "string" ? body.connectivity.trim() : undefined,
+    battery: typeof body.battery === "string" ? body.battery.trim() : undefined,
+    weight: typeof body.weight === "string" ? body.weight.trim() : undefined,
+    specsJson: normalizeSpecs(body.specs !== undefined ? body.specs : body.specsJson),
     images,
   };
 }
@@ -54,7 +91,10 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     return NextResponse.json({ error: "Produit introuvable." }, { status: 404 });
   }
 
-  if (body.price !== undefined && (typeof body.price !== "number" || !Number.isFinite(body.price) || body.price <= 0)) {
+  if (
+    body.price !== undefined &&
+    (typeof body.price !== "number" || !Number.isFinite(body.price) || body.price <= 0)
+  ) {
     return NextResponse.json({ error: "Prix invalide." }, { status: 400 });
   }
   if (body.stock !== undefined && (typeof body.stock !== "number" || body.stock < 0)) {
@@ -65,6 +105,9 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   }
   if (body.category && !CATEGORIES.includes(body.category as Category)) {
     return NextResponse.json({ error: "Catégorie invalide." }, { status: 400 });
+  }
+  if (body.universe !== undefined && !UNIVERSES.includes(body.universe as Universe)) {
+    return NextResponse.json({ error: "Univers invalide." }, { status: 400 });
   }
 
   const archivedAtValue =

@@ -48,6 +48,14 @@ const FAQ = [
     a: "Oui. Envoie-nous ton usage, ton budget et tes critères sur WhatsApp : on te dit ce qui rentre dans le budget ou ce qu'on peut trouver pour toi.",
   },
   {
+    q: "Vendez-vous uniquement des ordinateurs ou aussi de l'électroménager ?",
+    a: "CAPIE GROUP vend des ordinateurs portables neufs ainsi que des appareils électroménagers neufs (climatiseurs Inverter, réfrigérateurs No Frost, Smart TV, machines à laver, cuisinières, micro-ondes), tous garantis 12 mois. Nous proposons aussi des services (froid & clim, électricité, bâtiment, maintenance PC) sur devis.",
+  },
+  {
+    q: "Proposez-vous l'installation des climatiseurs et des interventions techniques ?",
+    a: "Oui. Nos techniciens interviennent à Cotonou et au Bénin pour la pose et l'entretien de climatiseurs, l'électricité bâtiment, les travaux de rénovation et la maintenance informatique. Tu peux demander un devis gratuit directement sur la page Services.",
+  },
+  {
     q: "Comment vous joindre ?",
     a: "Par WhatsApp sur le numéro affiché en bas de page, par téléphone, ou directement à la boutique. CAPIE GROUP répond à toutes les questions avant l'achat, sans engagement.",
   },

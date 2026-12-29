@@ -8,13 +8,15 @@ import Footer from "@/components/Footer";
 import Gallery from "@/components/Gallery";
 import ProductCard from "@/components/ProductCard";
 import {
-  CATEGORY_LABELS,
-  CATEGORY_LABELS_UPPER,
+  categoryLabel,
+  categoryLabelUpper,
   formatPrice,
   originalPrice,
+  parseSpecsJson,
+  productHighlights,
   splitImages,
+  universeLabel,
 } from "@/lib/format";
-import type { Category } from "@/lib/types";
 import { site, waLink } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +40,8 @@ export async function generateMetadata({
       ? images[0]
       : `${site.url}${images[0].startsWith("/") ? "" : "/"}${images[0]}`
     : `${site.url}/og-cover.png`;
-  const description = `${product.shortDescription} ${product.cpu}, ${product.ram} de RAM, ${product.storage}. Disponible à Cotonou : paiement en boutique, retrait sur place.`;
+  const highlights = productHighlights(product).slice(0, 3).join(", ");
+  const description = `${product.shortDescription}${highlights ? ` ${highlights}.` : ""} Disponible à Cotonou : paiement en boutique, retrait sur place ou livraison.`;
 
   return {
     title,
@@ -75,7 +78,7 @@ const REASSURANCE = [
   },
   {
     title: "Paiement en boutique",
-    desc: "Tu vérifies la machine avant de régler.",
+    desc: "Tu vérifies l'appareil avant de régler.",
     href: "/paiement",
     cta: "Comment payer",
   },
@@ -85,6 +88,8 @@ export default async function ProductPage({ params }: { params: { id: string } }
   const product = await getProduct(params.id);
   if (!product) notFound();
 
+  const isAppliance = product.universe === "ELECTROMENAGER";
+  const customSpecs = parseSpecsJson(product.specsJson);
   const stock = product.stock;
   const images = splitImages(product.images);
   const inStock = stock > 0;
@@ -109,11 +114,32 @@ export default async function ProductPage({ params }: { params: { id: string } }
   });
   if (related.length === 0) {
     related = await prisma.product.findMany({
+      where: { archivedAt: null, universe: product.universe, NOT: { id: product.id } },
+      orderBy: { createdAt: "desc" },
+      take: 3,
+    });
+  }
+  if (related.length === 0) {
+    related = await prisma.product.findMany({
       where: { archivedAt: null, NOT: { id: product.id } },
       orderBy: { createdAt: "desc" },
       take: 3,
     });
   }
+
+  const pcSummarySpecs = (
+    [
+      ["Processeur", product.cpu],
+      ["Carte graphique", product.gpu],
+      ["Mémoire", product.ram],
+      ["Stockage", product.storage],
+      ["Écran", product.screen],
+    ] as const
+  ).filter(([, v]) => v && v.trim());
+
+  const summarySpecs: [string, string][] = isAppliance
+    ? customSpecs.slice(0, 6).map((s) => [s.label, s.value])
+    : pcSummarySpecs.map(([k, v]) => [k, v]);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -122,7 +148,7 @@ export default async function ProductPage({ params }: { params: { id: string } }
         "@type": "Product",
         name: product.name,
         description: product.shortDescription,
-        category: CATEGORY_LABELS_UPPER[product.category as Category],
+        category: categoryLabelUpper(product.category),
         image: images.map((img) =>
           img.startsWith("http") ? img : `${site.url}${img.startsWith("/") ? "" : "/"}${img}`,
         ),
@@ -179,10 +205,10 @@ export default async function ProductPage({ params }: { params: { id: string } }
           </Link>{" "}
           /{" "}
           <Link
-            href={`/catalogue?usage=${product.category.toLowerCase()}`}
+            href={`/catalogue?univers=${product.universe.toLowerCase()}&cat=${product.category}`}
             className="hover:text-violet-deep"
           >
-            {CATEGORY_LABELS[product.category as Category] ?? product.category}
+            {categoryLabel(product.category)}
           </Link>{" "}
           / <span className="text-violet-deep">{product.name}</span>
         </nav>
@@ -191,17 +217,27 @@ export default async function ProductPage({ params }: { params: { id: string } }
           <div>
             <Gallery images={images} name={product.name} />
             <div className="flex gap-[10px] mt-5 flex-wrap">
+              <span className="badge-pill text-muted border border-line bg-white">
+                {universeLabel(product.universe)}
+              </span>
               <span className="badge-pill text-muted border border-line bg-white">Garantie 12 mois</span>
               <span className="badge-pill text-muted border border-line bg-white">Retrait à Cotonou</span>
-              <span className="badge-pill text-muted border border-line bg-white">Paiement en boutique</span>
+              {isAppliance && product.category === "CLIMATISATION" && (
+                <Link
+                  href="/services#devis"
+                  className="badge-pill bg-green/10 text-green border border-green/20 hover:bg-green/15 transition-colors"
+                >
+                  Pose & installation disponibles →
+                </Link>
+              )}
             </div>
           </div>
 
           <div>
             <span className="card-tag mb-4 block">
-              {CATEGORY_LABELS_UPPER[product.category as Category]} · Neuf
+              {categoryLabelUpper(product.category)} · Neuf
             </span>
-            <h1 className="font-sora font-extrabold text-[2.3rem] uppercase tracking-tight mb-[12px] leading-[1.08]">
+            <h1 className="font-sora font-extrabold text-[2.1rem] sm:text-[2.3rem] uppercase tracking-tight mb-[12px] leading-[1.08]">
               {product.name}
             </h1>
             <p className="text-muted text-[0.98rem] mb-[26px] leading-[1.6] max-w-[460px]">
@@ -268,7 +304,7 @@ export default async function ProductPage({ params }: { params: { id: string } }
                 </a>
               ) : (
                 <Link href="/catalogue" className="btn-secondary flex-1 text-center">
-                  Voir les machines en stock
+                  Voir les produits en stock
                 </Link>
               )}
             </div>
@@ -293,31 +329,24 @@ export default async function ProductPage({ params }: { params: { id: string } }
               </div>
               <div>
                 <strong className="text-ink">Paiement en boutique, sur place.</strong>{" "}
-                Vérifie la machine avant de payer, au Carrefour Dedokpo ou à la boutique
-                du Carrefour Segbeya. La réservation en ligne est gratuite et sans
-                engagement.
+                Vérifie l&apos;appareil avant de payer, au Carrefour Dedokpo ou à la boutique du
+                Carrefour Segbeya. Livraison et installation possibles à Cotonou sur demande.
               </div>
             </div>
 
-            <div className="bg-white border border-line rounded-[20px] p-[26px]">
-              {(
-                [
-                  ["Processeur", product.cpu],
-                  ["Carte graphique", product.gpu],
-                  ["Mémoire", product.ram],
-                  ["Stockage", product.storage],
-                  ["Écran", product.screen],
-                ] as const
-              ).map(([k, v]) => (
-                <div
-                  key={k}
-                  className="flex justify-between gap-4 py-[12px] border-b border-line last:border-b-0 text-[0.9rem]"
-                >
-                  <span className="text-muted text-[0.85rem]">{k}</span>
-                  <span className="font-medium text-right">{v}</span>
-                </div>
-              ))}
-            </div>
+            {summarySpecs.length > 0 && (
+              <div className="bg-white border border-line rounded-[20px] p-[26px]">
+                {summarySpecs.map(([k, v]) => (
+                  <div
+                    key={k}
+                    className="flex justify-between gap-4 py-[12px] border-b border-line last:border-b-0 text-[0.9rem]"
+                  >
+                    <span className="text-muted text-[0.85rem]">{k}</span>
+                    <span className="font-medium text-right">{v}</span>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <a
               href={waQuestion}
@@ -330,53 +359,93 @@ export default async function ProductPage({ params }: { params: { id: string } }
           </div>
         </div>
 
-        <div className="px-[6%] pb-[70px]">
-          <h2 className="font-sora font-bold uppercase text-[1.5rem] mb-[30px]">
-            Fiche technique complète
-          </h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-[22px]">
-            {(
-              [
-                {
-                  title: "Performance",
-                  rows: [
-                    ["CPU", product.cpu],
-                    ["GPU", product.gpu],
-                    ["RAM", product.ram],
-                    ["Stockage", product.storage],
-                  ],
-                },
-                {
-                  title: "Affichage",
-                  rows: [["Écran", product.screen]],
-                },
-                {
-                  title: "Connectique & autonomie",
-                  rows: [
-                    ["Ports", product.connectivity],
-                    ["Batterie", product.battery],
-                    ["Poids", product.weight],
-                  ],
-                },
-              ] as const
-            ).map((g) => (
-              <div key={g.title} className="bg-white border border-line rounded-[20px] p-7">
-                <div className="font-semibold text-[0.72rem] text-violet-deep uppercase tracking-[1.5px] mb-4">
-                  {g.title}
+        {/* FICHE TECHNIQUE COMPLÈTE */}
+        {!isAppliance ? (
+          <div className="px-[6%] pb-[70px]">
+            <h2 className="font-sora font-bold uppercase text-[1.5rem] mb-[30px]">
+              Fiche technique complète
+            </h2>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-[22px]">
+              {(
+                [
+                  {
+                    title: "Performance",
+                    rows: [
+                      ["CPU", product.cpu],
+                      ["GPU", product.gpu],
+                      ["RAM", product.ram],
+                      ["Stockage", product.storage],
+                    ],
+                  },
+                  {
+                    title: "Affichage",
+                    rows: [["Écran", product.screen]],
+                  },
+                  {
+                    title: "Connectique & autonomie",
+                    rows: [
+                      ["Ports", product.connectivity],
+                      ["Batterie", product.battery],
+                      ["Poids", product.weight],
+                    ],
+                  },
+                ] as const
+              ).map((g) => (
+                <div key={g.title} className="bg-white border border-line rounded-[20px] p-7">
+                  <div className="font-semibold text-[0.72rem] text-violet-deep uppercase tracking-[1.5px] mb-4">
+                    {g.title}
+                  </div>
+                  {g.rows
+                    .filter(([, v]) => v && v.trim())
+                    .map(([k, v]) => (
+                      <div
+                        key={k}
+                        className="flex justify-between gap-3 py-[9px] border-b border-line last:border-b-0 text-[0.86rem]"
+                      >
+                        <span className="text-muted">{k}</span>
+                        <span className="text-right font-medium">{v}</span>
+                      </div>
+                    ))}
                 </div>
-                {g.rows.map(([k, v]) => (
+              ))}
+            </div>
+          </div>
+        ) : (
+          customSpecs.length > 0 && (
+            <div className="px-[6%] pb-[70px]">
+              <h2 className="font-sora font-bold uppercase text-[1.5rem] mb-[26px]">
+                Caractéristiques détaillées
+              </h2>
+              <div className="bg-white border border-line rounded-[20px] p-7 grid sm:grid-cols-2 gap-x-10">
+                {customSpecs.map((s) => (
                   <div
-                    key={k}
-                    className="flex justify-between gap-3 py-[9px] border-b border-line last:border-b-0 text-[0.86rem]"
+                    key={`${s.label}-${s.value}`}
+                    className="flex justify-between gap-4 py-3 border-b border-line text-[0.88rem]"
                   >
-                    <span className="text-muted">{k}</span>
-                    <span className="text-right font-medium">{v}</span>
+                    <span className="text-muted">{s.label}</span>
+                    <span className="font-medium text-right">{s.value}</span>
                   </div>
                 ))}
               </div>
-            ))}
-          </div>
-        </div>
+              {product.category === "CLIMATISATION" && (
+                <div className="mt-5 card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div className="font-sora font-bold text-[1rem]">
+                      Besoin de l&apos;installation à domicile ou au bureau ?
+                    </div>
+                    <p className="text-muted text-[0.86rem] mt-1">
+                      Nos techniciens Froid & Climatisation CAPIE GROUP assurent la pose, la mise en
+                      service et l&apos;entretien à Cotonou.
+                    </p>
+                  </div>
+                  <Link href="/services?type=FROID_CLIM#devis" className="btn-secondary shrink-0 text-center text-sm">
+                    Demander un devis de pose →
+                  </Link>
+                </div>
+              )}
+            </div>
+          )
+        )}
 
         <section id="reserver" className="px-[6%] pb-[70px] scroll-mt-24">
           <div className="grid items-center gap-6 rounded-[24px] border border-line bg-white p-[28px] lg:grid-cols-[1fr_auto]">
@@ -385,14 +454,14 @@ export default async function ProductPage({ params }: { params: { id: string } }
                 {inStock ? "Réservation gratuite" : "Réapprovisionnement"}
               </span>
               <h2 className="font-sora font-bold uppercase text-[1.4rem] mb-3 mt-1">
-                {inStock ? "Réserver cette machine" : "Être informé du retour"}
+                {inStock ? "Réserver ce produit" : "Être informé du retour"}
               </h2>
               <p className="text-[0.9rem] leading-[1.6] text-muted max-w-[560px]">
                 {inStock ? (
                   <>
                     Laisse ton nom et ton téléphone : on te contacte pour confirmer la
-                    disponibilité et le retrait à Cotonou. Le paiement se fait en boutique.
-                    Tu peux aussi{" "}
+                    disponibilité, le retrait à Cotonou ou la livraison. Le paiement se fait en
+                    boutique. Tu peux aussi{" "}
                     <a
                       href={waReserve}
                       target="_blank"
@@ -405,9 +474,9 @@ export default async function ProductPage({ params }: { params: { id: string } }
                   </>
                 ) : (
                   <>
-                    Cette machine est actuellement épuisée en boutique. Contacte un
-                    conseiller pour connaître la prochaine arrivée ou découvrir une
-                    alternative équivalente disponible immédiatement.
+                    Ce produit est actuellement épuisé en boutique. Contacte un conseiller pour
+                    connaître la prochaine arrivée ou découvrir un modèle équivalent disponible
+                    immédiatement.
                   </>
                 )}
               </p>
@@ -421,10 +490,12 @@ export default async function ProductPage({ params }: { params: { id: string } }
             <div className="flex justify-between items-end mb-8 flex-wrap gap-4">
               <div>
                 <span className="card-tag">
-                  {related[0].category === product.category ? "Dans la même catégorie" : "À découvrir aussi"}
+                  {related[0].category === product.category
+                    ? "Dans la même catégorie"
+                    : "À découvrir aussi"}
                 </span>
                 <h2 className="font-sora font-bold uppercase text-[1.5rem] mt-1">
-                  Autres machines disponibles
+                  Autres produits disponibles
                 </h2>
               </div>
               <Link href="/catalogue" className="btn-secondary text-sm">

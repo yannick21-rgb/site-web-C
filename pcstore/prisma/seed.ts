@@ -1,8 +1,32 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { REAL_CATALOG_PRODUCTS } from "../lib/catalog-seed";
+import { ALL_CATALOG_PRODUCTS, type SeedProduct } from "../lib/catalog-seed";
+import { stringifySpecsJson } from "../lib/format";
 
 const prisma = new PrismaClient();
+
+function toCreateData(p: SeedProduct) {
+  return {
+    name: p.name,
+    universe: p.universe,
+    category: p.category,
+    shortDescription: p.shortDescription,
+    price: p.price,
+    discount: p.discount,
+    stock: p.stock,
+    stockMin: p.stockMin,
+    cpu: p.cpu ?? "",
+    gpu: p.gpu ?? "",
+    ram: p.ram ?? "",
+    storage: p.storage ?? "",
+    screen: p.screen ?? "",
+    connectivity: p.connectivity ?? "",
+    battery: p.battery ?? "",
+    weight: p.weight ?? "",
+    specsJson: p.specs ? stringifySpecsJson(p.specs) : "",
+    images: p.images.join("\n"),
+  };
+}
 
 async function main() {
   console.log("Nettoyage de la base...");
@@ -11,14 +35,10 @@ async function main() {
   await prisma.product.deleteMany();
   await prisma.adminUser.deleteMany();
 
-  console.log("Insertion du catalogue réel...");
-  for (const p of REAL_CATALOG_PRODUCTS) {
-    const { images, ...rest } = p;
+  console.log("Insertion du catalogue réel (Informatique + Électroménager)...");
+  for (const p of ALL_CATALOG_PRODUCTS) {
     const product = await prisma.product.create({
-      data: {
-        ...rest,
-        images: images.join("\n"),
-      },
+      data: toCreateData(p),
     });
 
     if (product.stock > 0) {
@@ -35,13 +55,11 @@ async function main() {
   }
 
   console.log("Création de l'admin par défaut...");
-  // Le mot de passe vient de l'environnement. En son absence, le seed ne crée
-  // aucun compte : un mot de passe codé en dur finirait par être commité.
   const seedPassword = process.env.ADMIN_SEED_PASSWORD;
   if (!seedPassword) {
     console.log(
       "ADMIN_SEED_PASSWORD non défini : aucun admin n'est créé par le seed. " +
-        "Utilisez `npm run admin:create` pour en créer un."
+        "Utilisez `npm run admin:create` pour en créer un.",
     );
     return;
   }

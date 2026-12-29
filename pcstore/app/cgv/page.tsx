@@ -6,18 +6,18 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: `Conditions générales de vente — ${site.name}`,
   description:
-    "Conditions générales de vente (CGV) de CAPIE GROUP « SOVECOM » à Cotonou : prix en FCFA, réservation gratuite, paiement en boutique, livraison, garantie 12 mois et rétractation.",
+    "Conditions générales de vente (CGV) de CAPIE GROUP « SOVECOM » à Cotonou : informatique, électroménager, services, prix en FCFA, réservation gratuite, paiement en boutique, garantie 12 mois.",
   alternates: { canonical: "/cgv" },
 };
 
 const ARTICLES = [
   {
     title: "1. Objet et champ d'application",
-    body: `Les présentes Conditions Générales de Vente (CGV) régissent les réservations effectuées sur le site ${site.url} et les ventes d'ordinateurs portables conclues entre ${site.legalName} (ci-après « CAPIE GROUP ») et tout client particulier ou professionnel au Bénin.`,
+    body: `Les présentes Conditions Générales de Vente (CGV) régissent les réservations de produits (informatique et électroménager), les demandes de devis de services effectuées sur le site ${site.url} et les ventes conclues entre ${site.legalName} (ci-après « CAPIE GROUP ») et tout client particulier ou professionnel au Bénin.`,
   },
   {
     title: "2. Produits et disponibilité",
-    body: "Tous les ordinateurs proposés sur ce site sont neufs et vérifiés avant remise. Les caractéristiques techniques affichées sur chaque fiche produit sont réelles et vérifiables sur place avant paiement. Les offres sont valables dans la limite des stocks disponibles en boutique à Cotonou.",
+    body: "Tous les ordinateurs et appareils électroménagers proposés sur ce site sont neufs et vérifiés avant remise. Les caractéristiques techniques affichées sur chaque fiche produit sont réelles et vérifiables sur place avant paiement. Les prestations de services (froid & climatisation, électricité, bâtiment, maintenance informatique) font l'objet d'un devis préalable accepté par le client.",
   },
   {
     title: "3. Prix",
@@ -41,7 +41,7 @@ const ARTICLES = [
   },
   {
     title: "8. Garantie commerciale de 12 mois et SAV",
-    body: "Chaque ordinateur vendu par CAPIE GROUP bénéficie d'une garantie de 12 mois couvrant les défauts matériels dans des conditions normales d'utilisation, avec prise en charge SAV locale à Cotonou. Sont exclus la casse, les chocs, les liquides, les surtensions électriques, les démontages non autorisés et les incidents logiciels.",
+    body: "Chaque ordinateur et appareil électroménager neuf vendu par CAPIE GROUP bénéficie d'une garantie de 12 mois couvrant les défauts matériels dans des conditions normales d'utilisation, avec prise en charge SAV locale à Cotonou. Sont exclus la casse, les chocs, les liquides, les surtensions électriques, les démontages non autorisés et les incidents logiciels.",
   },
   {
     title: "9. Réclamations et droit applicable",
